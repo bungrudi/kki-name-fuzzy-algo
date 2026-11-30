@@ -22,13 +22,6 @@
       margin: auto;
       padding: 40px 24px 64px;
     }
-    .eyebrow {
-      color: #147563;
-      font-size: .75rem;
-      letter-spacing: .13em;
-      font-weight: 800;
-      text-transform: uppercase;
-    }
     h1 {
       font-size: clamp(2rem,4vw,3rem);
       letter-spacing: -.045em;
@@ -243,6 +236,11 @@
     button.run:hover {
       background: #105a4a;
     }
+    button.run:disabled {
+      background: #e6efeb;
+      color: #506d65;
+      cursor: default;
+    }
     #test-result {
       font-size: .8rem;
       color: #49665d;
@@ -291,6 +289,24 @@
       width: 100%;
       overflow-x: auto;
     }
+    .table-scroll:focus-visible {
+      outline: 3px solid #98d5bd;
+      outline-offset: 3px;
+    }
+    .examples-scroll {
+      container-type: inline-size;
+      max-height: 32rem;
+      overflow: auto;
+    }
+    @media (max-width: 430px) {
+      .examples-scroll {
+        width: auto;
+        margin-inline: -18px;
+      }
+      .examples-table .numeric {
+        padding-inline: 6px;
+      }
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -306,6 +322,94 @@
     th {
       color: #71858a;
       font-size: .72rem;
+    }
+    .examples-table {
+      --frozen-width: clamp(3rem, 20cqi, 10rem);
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .examples-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f3f8f5;
+    }
+    .examples-table tr > :nth-child(-n + 3) {
+      position: sticky;
+      z-index: 1;
+      width: var(--frozen-width);
+      min-width: var(--frozen-width);
+      max-width: var(--frozen-width);
+      padding-inline: clamp(5px, 2cqi, 10px);
+      background: #fff;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .examples-table tr > :first-child {
+      left: 0;
+    }
+    .examples-table tr > :nth-child(2) {
+      left: var(--frozen-width);
+    }
+    .examples-table tr > :nth-child(3) {
+      left: calc(2 * var(--frozen-width));
+      box-shadow: 5px 0 6px -5px #31574980;
+    }
+    .examples-table thead th:nth-child(-n + 3) {
+      z-index: 3;
+      background: #f3f8f5;
+    }
+    .examples-table .embedding-column {
+      min-width: 7.5rem;
+      max-width: 9rem;
+      white-space: normal;
+    }
+    .model-link {
+      color: #196e5b;
+      text-underline-offset: .2em;
+    }
+    .fixture-controls,
+    .embedding-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .fixture-controls label {
+      margin: 0;
+    }
+    .fixture-controls select {
+      width: auto;
+      max-width: 100%;
+      padding: 7px 10px;
+      font-size: .8rem;
+    }
+    .fixture-controls .hint,
+    .embedding-actions .hint {
+      margin: 0;
+    }
+    .embedding-grid {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .embedding-grid > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid #e1ebe6;
+      border-radius: 9px;
+    }
+    .embedding-grid dt {
+      color: #38535a;
+    }
+    .embedding-grid dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
     }
     .numeric {
       text-align: right;
@@ -368,29 +472,6 @@
       line-height: 1.5;
     }
     @media (min-width: 471px) and (max-width: 760px) {
-      table {
-        table-layout: fixed;
-        font-size: .72rem;
-      }
-      th,
-      td {
-        white-space: normal;
-        overflow-wrap: anywhere;
-        padding: 10px 4px;
-      }
-      th:nth-child(1) {
-        width: 21%;
-      }
-      th:nth-child(2),
-      th:nth-child(3) {
-        width: 22%;
-      }
-      th:nth-child(4) {
-        width: 14%;
-      }
-      th:nth-child(5) {
-        width: 21%;
-      }
       .result-columns {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
@@ -413,10 +494,9 @@
   </head>
   <body>
     <main>
-      <div class="eyebrow">Name matching · Rule explorer</div>
       <h1>Name Match Lab</h1>
       <p
-        class="intro">Explore how verified names compare with bank account names. Use synthetic examples to understand the rules and their boundaries.</p>
+        class="intro">Compare verified and bank account names using matching rules, spelling distance, and 10 embedding models.</p>
       <div class="layout">
         <section class="card"
           aria-labelledby="compare-heading"><div class="cardhead"><h2 id="compare-heading">Compare names</h2><span class="badge">Runs locally</span></div>
@@ -446,7 +526,7 @@
               <p
                 class="result-copy">Raw distance: <span id="distance">—</span></p>
               <p
-                class="result-copy">Higher means closer. No pass threshold is applied.</p>
+                class="result-copy">Compares unmatched words, spelling, and word order. Higher means closer.</p>
               <dl class="components">
                 <dt>Unmatched</dt>
                 <dd id="distance-unmatched">—</dd>
@@ -478,14 +558,33 @@
           </details>
         </section>
       </div>
+      <section class="card fixtures" aria-labelledby="embeddings-heading">
+        <h2 id="embeddings-heading">Embedding scores and distances</h2>
+        <p class="fixture-intro">Score = 100 × (1 − distance / 2). Higher scores mean closer vectors within the same model.</p>
+        <div class="embedding-actions">
+          <button class="run" id="run-embeddings" type="button" hidden>Run embeddings</button>
+          <p class="hint" id="embedding-status" role="status"></p>
+        </div>
+        <dl class="embedding-grid" id="embedding-values"></dl>
+      </section>
       <section class="card fixtures" aria-labelledby="examples-heading">
-        <div
-          class="cardhead"><div><h2 id="examples-heading">Try synthetic examples</h2><p class="fixture-intro">Select a case to load it, or check every example against its expected score and reason codes.</p></div><span class="badge">Synthetic only</span></div>
-        <div class="table-scroll">
-          <table>
+        <h2 id="examples-heading">Synthetic examples</h2>
+        <p class="fixture-intro">Select a case to load the pair. Scroll right to see each embedding model’s score out of 100 and raw distance.</p>
+        <div class="fixture-controls">
+          <label for="case-filter">Case type</label>
+          <select id="case-filter">
+            <option value="all">All examples</option>
+            <option value="legacy">Original examples</option>
+            <option value="same">Same person</option>
+            <option value="different">Different people</option>
+          </select>
+          <p class="hint" id="case-count" role="status"></p>
+        </div>
+        <div class="table-scroll examples-scroll" tabindex="0" role="region" aria-labelledby="examples-heading">
+          <table class="examples-table">
             <caption class="sr-only">Synthetic comparison examples</caption>
             <thead>
-              <tr>
+              <tr id="example-columns">
                 <th scope="col">Case</th>
                 <th scope="col">Verified name</th>
                 <th scope="col">Bank name</th>
@@ -500,10 +599,28 @@
           class="fixture-footer"><button class="run" id="run" type="button">Run examples</button><span id="test-result" role="status"></span></div>
         <div class="failures" id="failures"></div>
       </section>
+      <section class="card fixtures" aria-labelledby="benchmark-heading">
+        <h2 id="benchmark-heading">Benchmark results</h2>
+        <p class="fixture-intro">ROC AUC measures how often a method ranks a same-person pair closer than a different-person pair. Higher is better. These results describe the 150 labeled synthetic personal-name pairs.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="benchmark-heading">
+          <table>
+            <caption class="sr-only">Synthetic name matching benchmark results by method</caption>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col" class="numeric">ROC AUC</th>
+                <th scope="col" class="numeric">Same-person median distance</th>
+                <th scope="col" class="numeric">Different-person median distance</th>
+              </tr>
+            </thead>
+            <tbody id="benchmark-results"></tbody>
+          </table>
+        </div>
+      </section>
       <p
-        class="foot"><strong>Decision support only.</strong> Different holders can share the same name. Scores are rule outcomes, not an approval decision. Names stay in this page and are not stored or sent anywhere. Normalization uses Unicode NFC, Unicode 17 default simple case folding, and whitespace cleanup; punctuation, accents and word order are retained.</p>
+        class="foot"><strong>Decision support only.</strong> Different holders can share the same name. The page and local runner process entered names in memory on this device. Normalization uses Unicode NFC, Unicode 17 default simple case folding, and whitespace cleanup. It retains punctuation, accents, and word order.</p>
     </main>
-    <script>
+    <script id="name-match-core">
     "use strict";
     const RULE_VERSION = "1.1.0";
     const FORMS = new Set(["PT", "CV", "FIRMA", "KOPERASI", "YAYASAN", "PERUM"]);
@@ -1203,7 +1320,595 @@
         codes: ["NO_MATCH"],
       },
     ];
+    </script>
+    <script type="application/json" id="benchmark-pairs">
+    [
+      {"id": "person-001", "label": "Adjacent-letter swap", "category": "typo", "v": "Rukmini", "b": "Rukmnii", "expectedMatch": true},
+      {"id": "person-002", "label": "Missing vowel", "category": "typo", "v": "Nining Prameswari", "b": "Ninng Prameswari", "expectedMatch": true},
+      {"id": "person-003", "label": "Extra consonant", "category": "typo", "v": "Ayu Laras Anggraini", "b": "Ayu Larras Anggraini", "expectedMatch": true},
+      {"id": "person-004", "label": "Repeated vowel", "category": "typo", "v": "Eko Prabawa", "b": "Eko Praabawa", "expectedMatch": true},
+      {"id": "person-005", "label": "Wrong final consonant", "category": "typo", "v": "Fikri Ramadhan", "b": "Fikri Ramadham", "expectedMatch": true},
+      {"id": "person-006", "label": "Dropped consonant", "category": "typo", "v": "Gusti Ayu Kinanti", "b": "Gusti Ayu Kianti", "expectedMatch": true},
+      {"id": "person-007", "label": "Swapped letters in a title", "category": "typo", "v": "Hasanuddin Daeng Naba", "b": "Hasanuddin Deang Naba", "expectedMatch": true},
+      {"id": "person-008", "label": "Dropped first letter of a word", "category": "typo", "v": "Johan Panggabean", "b": "Johan Anggabean", "expectedMatch": true},
+      {"id": "person-009", "label": "Repeated final vowel", "category": "typo", "v": "Dewi Melati", "b": "Dewi Melatii", "expectedMatch": true},
+      {"id": "person-010", "label": "Wrong vowel", "category": "typo", "v": "Lukman Bahar", "b": "Lukman Behar", "expectedMatch": true},
+      {"id": "person-011", "label": "Repeated consonant in a mononym", "category": "typo", "v": "Nurhaliza", "b": "Nurrhaliza", "expectedMatch": true},
+      {"id": "person-012", "label": "Missing interior vowel", "category": "typo", "v": "Samsul Kurnia Saputra", "b": "Samsul Kurnia Sputra", "expectedMatch": true},
+      {"id": "person-013", "label": "Adjacent-key substitution", "category": "typo", "v": "Wahyu Pratama", "b": "Wahyu Pratams", "expectedMatch": true},
+      {"id": "person-014", "label": "Missing space", "category": "typo", "v": "Sri Anjani", "b": "Srianjani", "expectedMatch": true},
+      {"id": "person-015", "label": "Repeated final consonant", "category": "typo", "v": "Yosef Wenda", "b": "Yoseff Wenda", "expectedMatch": true},
+      {"id": "person-016", "label": "Historical oe spelling", "category": "spelling", "v": "Soelistyo Hadi", "b": "Sulistyo Hadi", "expectedMatch": true},
+      {"id": "person-017", "label": "Historical tj and j spelling", "category": "spelling", "v": "Tjahjani Wibowo", "b": "Cahyani Wibowo", "expectedMatch": true},
+      {"id": "person-018", "label": "Historical dj spelling", "category": "spelling", "v": "Djadjang Mulyana", "b": "Jajang Mulyana", "expectedMatch": true},
+      {"id": "person-019", "label": "Historical sj spelling", "category": "spelling", "v": "Sjarif Nurdiansyah", "b": "Syarif Nurdiansyah", "expectedMatch": true},
+      {"id": "person-020", "label": "Historical ch spelling", "category": "spelling", "v": "Chalid Akbar", "b": "Khalid Akbar", "expectedMatch": true},
+      {"id": "person-021", "label": "Historical nj spelling", "category": "spelling", "v": "Njoman Suryana", "b": "Nyoman Suryana", "expectedMatch": true},
+      {"id": "person-022", "label": "Historical j spelling", "category": "spelling", "v": "Jusuf Halim", "b": "Yusuf Halim", "expectedMatch": true},
+      {"id": "person-023", "label": "Combined historical oe and dj", "category": "spelling", "v": "Roesdjana Kartika", "b": "Rusjana Kartika", "expectedMatch": true},
+      {"id": "person-024", "label": "Historical mononym spelling", "category": "spelling", "v": "Soepardi", "b": "Supardi", "expectedMatch": true},
+      {"id": "person-025", "label": "Muhammad transliteration", "category": "spelling", "v": "Muhammad Rafif Hanif", "b": "Mohamad Rafif Hanif", "expectedMatch": true},
+      {"id": "person-026", "label": "Ahmad transliteration", "category": "spelling", "v": "Ahmad Fathur Rohman", "b": "Achmad Fathur Rohman", "expectedMatch": true},
+      {"id": "person-027", "label": "Apostrophe in transliteration", "category": "spelling", "v": "Sa’id Maulana", "b": "Said Maulana", "expectedMatch": true},
+      {"id": "person-028", "label": "Zainal transliteration", "category": "spelling", "v": "Zainal Abidin Razak", "b": "Zaynal Abidin Razak", "expectedMatch": true},
+      {"id": "person-029", "label": "Consonant in transliteration", "category": "spelling", "v": "Abdurrahman Fadli", "b": "Abdurahman Fadli", "expectedMatch": true},
+      {"id": "person-030", "label": "Compound-name spacing", "category": "spelling", "v": "Nur Aini Permata", "b": "Nuraini Permata", "expectedMatch": true},
+      {"id": "person-031", "label": "Two words swapped", "category": "reordered", "v": "Anisa Maharani", "b": "Maharani Anisa", "expectedMatch": true},
+      {"id": "person-032", "label": "Three words reversed", "category": "reordered", "v": "Bagas Dwi Kuncoro", "b": "Kuncoro Dwi Bagas", "expectedMatch": true},
+      {"id": "person-033", "label": "Final word moved first", "category": "reordered", "v": "Samuel Parsaoran Siregar", "b": "Siregar Samuel Parsaoran", "expectedMatch": true},
+      {"id": "person-034", "label": "First word moved last", "category": "reordered", "v": "I Made Bayu Pradana", "b": "Made Bayu Pradana I", "expectedMatch": true},
+      {"id": "person-035", "label": "Middle words swapped", "category": "reordered", "v": "Ratih Sekar Ayu Kusuma", "b": "Ratih Ayu Sekar Kusuma", "expectedMatch": true},
+      {"id": "person-036", "label": "Two words in reverse order", "category": "reordered", "v": "Zulfan Harahap", "b": "Harahap Zulfan", "expectedMatch": true},
+      {"id": "person-037", "label": "Last two words swapped", "category": "reordered", "v": "Lia Indah Puspitasari", "b": "Lia Puspitasari Indah", "expectedMatch": true},
+      {"id": "person-038", "label": "First two words swapped", "category": "reordered", "v": "Yoga Aditya Permadi", "b": "Aditya Yoga Permadi", "expectedMatch": true},
+      {"id": "person-039", "label": "Final word moved first in a three-word name", "category": "reordered", "v": "Vina Kartika Dewanti", "b": "Dewanti Vina Kartika", "expectedMatch": true},
+      {"id": "person-040", "label": "First word moved last in a three-word name", "category": "reordered", "v": "Rafi Ghani Nugroho", "b": "Ghani Nugroho Rafi", "expectedMatch": true},
+      {"id": "person-041", "label": "Middle word moved first", "category": "reordered", "v": "Ayunda Sari Larasati", "b": "Sari Ayunda Larasati", "expectedMatch": true},
+      {"id": "person-042", "label": "Repeated word retained after reordering", "category": "reordered", "v": "Dian Dian Setyowati", "b": "Dian Setyowati Dian", "expectedMatch": true},
+      {"id": "person-043", "label": "Four words reversed", "category": "reordered", "v": "Maria Ester Lestari Samosir", "b": "Samosir Lestari Ester Maria", "expectedMatch": true},
+      {"id": "person-044", "label": "Balinese name in reversed order", "category": "reordered", "v": "Ni Kadek Anjani", "b": "Anjani Kadek Ni", "expectedMatch": true},
+      {"id": "person-045", "label": "Two adjacent middle words swapped", "category": "reordered", "v": "Adit Candra Wira Kurniawan", "b": "Adit Wira Candra Kurniawan", "expectedMatch": true},
+      {"id": "person-046", "label": "Middle word omitted", "category": "omission", "v": "Taufik Hendra Gunawan", "b": "Taufik Gunawan", "expectedMatch": true},
+      {"id": "person-047", "label": "Final word omitted", "category": "omission", "v": "Marisa Fitria Handayani", "b": "Marisa Fitria", "expectedMatch": true},
+      {"id": "person-048", "label": "First word omitted", "category": "omission", "v": "Aldi Satria Purnomo", "b": "Satria Purnomo", "expectedMatch": true},
+      {"id": "person-049", "label": "Middle word omitted from four words", "category": "omission", "v": "Galih Dwi Putra Aji", "b": "Galih Dwi Aji", "expectedMatch": true},
+      {"id": "person-050", "label": "Two interior words omitted", "category": "omission", "v": "Sherly Anna Wati Tanuwijaya", "b": "Sherly Tanuwijaya", "expectedMatch": true},
+      {"id": "person-051", "label": "Shortened to one word", "category": "omission", "v": "Widya Hanum", "b": "Widya", "expectedMatch": true},
+      {"id": "person-052", "label": "Final word omitted from a Balinese name", "category": "omission", "v": "Ni Luh Sasmita Rahayu", "b": "Ni Luh Sasmita", "expectedMatch": true},
+      {"id": "person-053", "label": "A repeated word omitted", "category": "omission", "v": "Eka Eka Ramadhani", "b": "Eka Ramadhani", "expectedMatch": true},
+      {"id": "person-054", "label": "Two leading words omitted", "category": "omission", "v": "Miftah Nur Iqbal Firdaus", "b": "Iqbal Firdaus", "expectedMatch": true},
+      {"id": "person-055", "label": "Leading word omitted from a two-word name", "category": "omission", "v": "Intan Kirana", "b": "Kirana", "expectedMatch": true},
+      {"id": "person-056", "label": "Single-letter word omitted", "category": "omission", "v": "I Wayan Surya Kencana", "b": "Wayan Surya Kencana", "expectedMatch": true},
+      {"id": "person-057", "label": "Penultimate word omitted", "category": "omission", "v": "Damar Putra Seno Wicaksono", "b": "Damar Putra Wicaksono", "expectedMatch": true},
+      {"id": "person-058", "label": "Clan name omitted", "category": "omission", "v": "Martha Uli Simanjuntak", "b": "Martha Uli", "expectedMatch": true},
+      {"id": "person-059", "label": "Two final words omitted", "category": "omission", "v": "Ahmad Tegar Syaifullah Hadiwijaya", "b": "Ahmad Tegar", "expectedMatch": true},
+      {"id": "person-060", "label": "One interior word omitted", "category": "omission", "v": "Siti Zahra Nur Afifah", "b": "Siti Zahra Afifah", "expectedMatch": true},
+      {"id": "person-061", "label": "First word initial", "category": "initial", "v": "Syifa Nadia Azzahra", "b": "S Nadia Azzahra", "expectedMatch": true},
+      {"id": "person-062", "label": "Middle word initial", "category": "initial", "v": "Reza Aditya Wardana", "b": "Reza A Wardana", "expectedMatch": true},
+      {"id": "person-063", "label": "Final word initial", "category": "initial", "v": "Nadira Putri Anindita", "b": "Nadira Putri A", "expectedMatch": true},
+      {"id": "person-064", "label": "Two initials at the end", "category": "initial", "v": "Bima Ardan Wiratama", "b": "Bima A W", "expectedMatch": true},
+      {"id": "person-065", "label": "Two initials at the start", "category": "initial", "v": "Dinda Cahaya Pertiwi", "b": "D C Pertiwi", "expectedMatch": true},
+      {"id": "person-066", "label": "Initial with period", "category": "initial", "v": "Wulan Putri Iskandar", "b": "Wulan P. Iskandar", "expectedMatch": true},
+      {"id": "person-067", "label": "Initial in a two-word name", "category": "initial", "v": "Gilang Mahardika", "b": "Gilang M", "expectedMatch": true},
+      {"id": "person-068", "label": "First word initial with period", "category": "initial", "v": "Yuliana Sari Damayanti", "b": "Y. Sari Damayanti", "expectedMatch": true},
+      {"id": "person-069", "label": "Clan name initial", "category": "initial", "v": "Albert Togar Situmorang", "b": "Albert Togar S", "expectedMatch": true},
+      {"id": "person-070", "label": "Middle initial in a four-word name", "category": "initial", "v": "Nisa Aulia Nur Hikmah", "b": "Nisa A Nur Hikmah", "expectedMatch": true},
+      {"id": "person-071", "label": "Final initials with periods", "category": "initial", "v": "Kezia Maria Pakpahan", "b": "Kezia M. P.", "expectedMatch": true},
+      {"id": "person-072", "label": "Third word initial", "category": "initial", "v": "I Komang Arta Yadnya", "b": "I Komang A Yadnya", "expectedMatch": true},
+      {"id": "person-073", "label": "Final initial in a four-word name", "category": "initial", "v": "Dewangga Dwi Rama Utama", "b": "Dewangga Dwi Rama U", "expectedMatch": true},
+      {"id": "person-074", "label": "Initial with retained repeated word", "category": "initial", "v": "Lina Lina Sasmaya", "b": "Lina L Sasmaya", "expectedMatch": true},
+      {"id": "person-075", "label": "Initial replacing the first of two words", "category": "initial", "v": "Nurul Ismi", "b": "N Ismi", "expectedMatch": true},
+      {"id": "person-076", "label": "Distinct short mononyms", "category": "near-spelling", "v": "Amin", "b": "Amir", "expectedMatch": false},
+      {"id": "person-077", "label": "Different mononyms with a final-letter substitution", "category": "near-spelling", "v": "Hasnah", "b": "Hasna", "expectedMatch": false},
+      {"id": "person-078", "label": "Different mononyms with a vowel substitution", "category": "near-spelling", "v": "Ruslan", "b": "Roslan", "expectedMatch": false},
+      {"id": "person-079", "label": "Different first words with an extra letter", "category": "near-spelling", "v": "Alda Puspita", "b": "Aldan Puspita", "expectedMatch": false},
+      {"id": "person-080", "label": "Different short first words", "category": "near-spelling", "v": "Nisa Kartika", "b": "Nina Kartika", "expectedMatch": false},
+      {"id": "person-081", "label": "Different final words with a vowel substitution", "category": "near-spelling", "v": "Fajar Haryono", "b": "Fajar Haryani", "expectedMatch": false},
+      {"id": "person-082", "label": "Different first words with a consonant substitution", "category": "near-spelling", "v": "Fahmi Nurdin", "b": "Fadmi Nurdin", "expectedMatch": false},
+      {"id": "person-083", "label": "Different first words with a vowel substitution", "category": "near-spelling", "v": "Sinta Widyastuti", "b": "Santi Widyastuti", "expectedMatch": false},
+      {"id": "person-084", "label": "Different final words with a consonant substitution", "category": "near-spelling", "v": "Deni Rasyid", "b": "Deni Rashid", "expectedMatch": false},
+      {"id": "person-085", "label": "Similar mononyms with shifted letters", "category": "near-spelling", "v": "Dimas", "b": "Damis", "expectedMatch": false},
+      {"id": "person-086", "label": "Distinct final words after a shared first word", "category": "near-spelling", "v": "Nanda Fitrani", "b": "Nanda Fitriani", "expectedMatch": false},
+      {"id": "person-087", "label": "Different long mononyms with a letter substitution", "category": "near-spelling", "v": "Marwanto", "b": "Marwanti", "expectedMatch": false},
+      {"id": "person-088", "label": "Similar first words and a shared second word", "category": "near-spelling", "v": "Reno Wijaya", "b": "Rendi Wijaya", "expectedMatch": false},
+      {"id": "person-089", "label": "Similar first words with a shared clan name", "category": "near-spelling", "v": "Lidia Nainggolan", "b": "Lidya Nainggolan", "expectedMatch": false},
+      {"id": "person-090", "label": "Different middle words with a final consonant change", "category": "near-spelling", "v": "Rizal Andri Setiawan", "b": "Rizal Andrik Setiawan", "expectedMatch": false},
+      {"id": "person-091", "label": "Shared first word in two-word names", "category": "shared-first", "v": "Agus Kurniawan", "b": "Agus Prasetyo", "expectedMatch": false},
+      {"id": "person-092", "label": "Shared leading word in multiword names", "category": "shared-first", "v": "Novi Puspa Sari", "b": "Novi Cahyani Putri", "expectedMatch": false},
+      {"id": "person-093", "label": "Shared Balinese leading word", "category": "shared-first", "v": "Nyoman Andika Santika", "b": "Nyoman Tegar Adnyana", "expectedMatch": false},
+      {"id": "person-094", "label": "Shared first word and different endings", "category": "shared-first", "v": "Ratna Wulandari", "b": "Ratna Damayanti", "expectedMatch": false},
+      {"id": "person-095", "label": "Shared first word across different name lengths", "category": "shared-first", "v": "Hendra Fahri Ginting", "b": "Hendra Mulyadi", "expectedMatch": false},
+      {"id": "person-096", "label": "Shared first word and dissimilar following words", "category": "shared-first", "v": "Fina Tri Astika", "b": "Fina Ulfa Hidayah", "expectedMatch": false},
+      {"id": "person-097", "label": "Shared traditional leading word", "category": "shared-first", "v": "Raden Cakra Riyadi", "b": "Raden Galang Purnama", "expectedMatch": false},
+      {"id": "person-098", "label": "Shared common first word", "category": "shared-first", "v": "Rizky Akmal Firmansyah", "b": "Rizky Dian Pramudita", "expectedMatch": false},
+      {"id": "person-099", "label": "Shared first word and different middle words", "category": "shared-first", "v": "Karina Aisyah Maheswari", "b": "Karina Yulia Rachman", "expectedMatch": false},
+      {"id": "person-100", "label": "Shared first word in a two-word and three-word name", "category": "shared-first", "v": "Hana Rahmi", "b": "Hana Lestari Dewanti", "expectedMatch": false},
+      {"id": "person-101", "label": "Shared first word with distinct clan names", "category": "shared-first", "v": "Ruben Gunawan Hutabarat", "b": "Ruben Parsaulian Marbun", "expectedMatch": false},
+      {"id": "person-102", "label": "Shared first word with different long endings", "category": "shared-first", "v": "Asep Rosadi", "b": "Asep Hermawan", "expectedMatch": false},
+      {"id": "person-103", "label": "Shared first word and unrelated third words", "category": "shared-first", "v": "Maya Rani Harsono", "b": "Maya Dwi Akbar", "expectedMatch": false},
+      {"id": "person-104", "label": "Shared first word with two different endings", "category": "shared-first", "v": "Dodi Ahmad Wahid", "b": "Dodi Fikri Buchari", "expectedMatch": false},
+      {"id": "person-105", "label": "Shared first word with a different final token", "category": "shared-first", "v": "Yuli Indrawati", "b": "Yuli Manurung", "expectedMatch": false},
+      {"id": "person-106", "label": "Shared clan name", "category": "shared-last", "v": "Berto Maruli Sinaga", "b": "Daniel Josua Sinaga", "expectedMatch": false},
+      {"id": "person-107", "label": "Shared final word across different name lengths", "category": "shared-last", "v": "Safira Amelia Nugraha", "b": "Ardi Nugraha", "expectedMatch": false},
+      {"id": "person-108", "label": "Shared Balinese final word", "category": "shared-last", "v": "Putu Ayu Maharani", "b": "Made Citra Maharani", "expectedMatch": false},
+      {"id": "person-109", "label": "Shared final word in short names", "category": "shared-last", "v": "Seno Prabowo", "b": "Dedi Prabowo", "expectedMatch": false},
+      {"id": "person-110", "label": "Shared final word with different middle words", "category": "shared-last", "v": "Anwar Guntur Hidayat", "b": "Jefri Fikri Hidayat", "expectedMatch": false},
+      {"id": "person-111", "label": "Shared clan word with different first words", "category": "shared-last", "v": "Togar Simbolon", "b": "Erlina Simbolon", "expectedMatch": false},
+      {"id": "person-112", "label": "Shared final word after two different words", "category": "shared-last", "v": "Hilda Meilani Suryani", "b": "Putri Laila Suryani", "expectedMatch": false},
+      {"id": "person-113", "label": "Shared final word with dissimilar first words", "category": "shared-last", "v": "Hafiz Cahyadi", "b": "Wira Cahyadi", "expectedMatch": false},
+      {"id": "person-114", "label": "Shared final word in three-word names", "category": "shared-last", "v": "Yasmin Puspa Rahayu", "b": "Emma Retno Rahayu", "expectedMatch": false},
+      {"id": "person-115", "label": "Shared clan name and different personal names", "category": "shared-last", "v": "Theo Robert Sitorus", "b": "Donal Arif Sitorus", "expectedMatch": false},
+      {"id": "person-116", "label": "Shared final word across two name lengths", "category": "shared-last", "v": "Rahmat Fikri Ramli", "b": "Damar Ramli", "expectedMatch": false},
+      {"id": "person-117", "label": "Shared final word with different short beginnings", "category": "shared-last", "v": "Ari Munandar", "b": "Aan Munandar", "expectedMatch": false},
+      {"id": "person-118", "label": "Shared final word and two distinct beginnings", "category": "shared-last", "v": "Vera Tantri Winata", "b": "Jeni Farida Winata", "expectedMatch": false},
+      {"id": "person-119", "label": "Shared final word and otherwise dissimilar names", "category": "shared-last", "v": "Ganang Maulana Firdaus", "b": "Wisnu Jaka Firdaus", "expectedMatch": false},
+      {"id": "person-120", "label": "Shared final word with different personal words", "category": "shared-last", "v": "Ita Savira Santika", "b": "Risa Wardah Santika", "expectedMatch": false},
+      {"id": "person-121", "label": "Shared initials and different visible words", "category": "initial-collision", "v": "Rina Sari Mahendra", "b": "R S Mulyono", "expectedMatch": false},
+      {"id": "person-122", "label": "Collision with one intervening initial", "category": "initial-collision", "v": "Putu Adi Saputra", "b": "Pande A Sukarta", "expectedMatch": false},
+      {"id": "person-123", "label": "Shared initial and different first and final words", "category": "initial-collision", "v": "Nabila Putri Safitri", "b": "Nayla P Safira", "expectedMatch": false},
+      {"id": "person-124", "label": "Collision with two trailing initials", "category": "initial-collision", "v": "Gilbert David Simatupang", "b": "Guntur D S", "expectedMatch": false},
+      {"id": "person-125", "label": "Shared initials and a different leading word", "category": "initial-collision", "v": "Arman Tri Dwi Cahyo", "b": "Arif T D C", "expectedMatch": false},
+      {"id": "person-126", "label": "Collision with abbreviated first word", "category": "initial-collision", "v": "Mutia Afifah Lestari", "b": "M Ayunda Larasati", "expectedMatch": false},
+      {"id": "person-127", "label": "Collision on all three leading letters", "category": "initial-collision", "v": "Zaki Adnan Fikri", "b": "Z Andra Fadilah", "expectedMatch": false},
+      {"id": "person-128", "label": "Collision with a retained final word", "category": "initial-collision", "v": "Leo Abraham Ardiansyah", "b": "L. A. Ardiansyah", "expectedMatch": false},
+      {"id": "person-129", "label": "Collision with a retained first word", "category": "initial-collision", "v": "Diah Kartika Pramesti", "b": "Diah K. P.", "expectedMatch": false},
+      {"id": "person-130", "label": "Collision with a shared first and final word", "category": "initial-collision", "v": "Siti Aini Halimah", "b": "Siti A Halimah", "expectedMatch": false},
+      {"id": "person-131", "label": "Collision with mismatched visible first word", "category": "initial-collision", "v": "Fanny Rika Darmanto", "b": "Fina R D", "expectedMatch": false},
+      {"id": "person-132", "label": "Collision with a different middle word", "category": "initial-collision", "v": "Nanda Eka Suryadinata", "b": "N Erlangga S", "expectedMatch": false},
+      {"id": "person-133", "label": "Collision with two abbreviated middle words", "category": "initial-collision", "v": "Clara Maria Dewi Salim", "b": "Claudia M D S", "expectedMatch": false},
+      {"id": "person-134", "label": "Collision with two different visible words", "category": "initial-collision", "v": "Andika Yusuf Syahputra", "b": "A Yusran Surya", "expectedMatch": false},
+      {"id": "person-135", "label": "Collision in a two-word name", "category": "initial-collision", "v": "Irfan Jatmiko", "b": "I. Jayadi", "expectedMatch": false},
+      {"id": "person-136", "label": "Unrelated mononyms", "category": "unrelated", "v": "Murtini", "b": "Bambang", "expectedMatch": false},
+      {"id": "person-137", "label": "Unrelated two-word names", "category": "unrelated", "v": "Sukma Herlina", "b": "Andres Lumbantobing", "expectedMatch": false},
+      {"id": "person-138", "label": "Unrelated mononym and three-word name", "category": "unrelated", "v": "Warni", "b": "Fauzan Husein Azis", "expectedMatch": false},
+      {"id": "person-139", "label": "Unrelated multiword names", "category": "unrelated", "v": "Tini Novitasari", "b": "Ferdinand Boyke Manullang", "expectedMatch": false},
+      {"id": "person-140", "label": "Unrelated two-word names with distinct initials", "category": "unrelated", "v": "Yuniarsih Amelia", "b": "Rangga Pradipta", "expectedMatch": false},
+      {"id": "person-141", "label": "Unrelated mononyms with different lengths", "category": "unrelated", "v": "Sukandar", "b": "Enok", "expectedMatch": false},
+      {"id": "person-142", "label": "Unrelated three-word names", "category": "unrelated", "v": "Risma Aulia Puspita", "b": "Yohan Darwin Kejora", "expectedMatch": false},
+      {"id": "person-143", "label": "Unrelated name forms with different lengths", "category": "unrelated", "v": "Roosmiati", "b": "Hendri Pahala Tobing", "expectedMatch": false},
+      {"id": "person-144", "label": "Unrelated Balinese and two-word names", "category": "unrelated", "v": "Ni Made Chintya", "b": "Agus Mursalim", "expectedMatch": false},
+      {"id": "person-145", "label": "Unrelated four-word and two-word names", "category": "unrelated", "v": "Seruni Laila Nur Mahira", "b": "Togar Marpaung", "expectedMatch": false},
+      {"id": "person-146", "label": "Unrelated three-word and two-word names", "category": "unrelated", "v": "Ponco Jati Widagdo", "b": "Saskia Siregar", "expectedMatch": false},
+      {"id": "person-147", "label": "Unrelated mononym and two-word name", "category": "unrelated", "v": "Ramini", "b": "Candra Setiabudi", "expectedMatch": false},
+      {"id": "person-148", "label": "Unrelated two mononyms with distinct initials", "category": "unrelated", "v": "Sunaryo", "b": "Yohana", "expectedMatch": false},
+      {"id": "person-149", "label": "Unrelated four-word and three-word names", "category": "unrelated", "v": "I Gede Danu Pramana", "b": "Rifki Mizan Abdillah", "expectedMatch": false},
+      {"id": "person-150", "label": "Unrelated names with different lengths", "category": "unrelated", "v": "Zefanya Sihotang", "b": "Ika Fara Cendrawati", "expectedMatch": false}
+    ]
+    </script>
+    <script type="application/json" id="embedding-models">
+    [
+      {
+        "id": "indo-e5-small",
+        "label": "Indo-E5 Small v4",
+        "repo": "LazarusNLP/all-indo-e5-small-v4",
+        "revision": "ac1d8e6328f8167079ea3b2ba078583f77a2e40a",
+        "dimensions": 384,
+        "prefix": ""
+      },
+      {
+        "id": "indobert",
+        "label": "IndoBERT Base v4",
+        "repo": "LazarusNLP/all-indobert-base-v4",
+        "revision": "4f6903d922e5237c11f6ad88488baab2e96dd2e7",
+        "dimensions": 768,
+        "prefix": ""
+      },
+      {
+        "id": "nusabert",
+        "label": "NusaBERT Base v4",
+        "repo": "LazarusNLP/all-nusabert-base-v4",
+        "revision": "1155ed4ea961371b69fe61a7bb3e808deae3fcaa",
+        "dimensions": 768,
+        "prefix": ""
+      },
+      {
+        "id": "indo-simcse",
+        "label": "IndoBERT SimCSE",
+        "repo": "LazarusNLP/simcse-indobert-base",
+        "revision": "8bfc4599e5a1d040a8f764980482c2207b3f932d",
+        "dimensions": 768,
+        "prefix": ""
+      },
+      {
+        "id": "e5-small",
+        "label": "Multilingual E5 Small",
+        "repo": "intfloat/multilingual-e5-small",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "dimensions": 384,
+        "prefix": "query: "
+      },
+      {
+        "id": "e5-base",
+        "label": "Multilingual E5 Base",
+        "repo": "intfloat/multilingual-e5-base",
+        "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+        "dimensions": 768,
+        "prefix": "query: "
+      },
+      {
+        "id": "minilm",
+        "label": "Multilingual MiniLM",
+        "repo": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+        "dimensions": 384,
+        "prefix": ""
+      },
+      {
+        "id": "mpnet",
+        "label": "Multilingual MPNet",
+        "repo": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "revision": "4328cf26390c98c5e3c738b4460a05b95f4911f5",
+        "dimensions": 768,
+        "prefix": ""
+      },
+      {
+        "id": "distiluse",
+        "label": "Multilingual DistilUSE",
+        "repo": "sentence-transformers/distiluse-base-multilingual-cased-v2",
+        "revision": "bfe45d0732ca50787611c0fe107ba278c7f3f889",
+        "dimensions": 512,
+        "prefix": ""
+      },
+      {
+        "id": "granite",
+        "label": "Granite 97M Multilingual",
+        "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+        "revision": "835ad14087e140460703cf0fae09f97d469d65c2",
+        "dimensions": 384,
+        "prefix": ""
+      }
+    ]
+    </script>
+    <script type="application/json" id="embedding-results">
+    {
+      "distances": {
+        "legacy-1": {"indo-e5-small": 0.0, "indobert": 0.0, "nusabert": 0.0, "indo-simcse": 0.0, "e5-small": 0.0, "e5-base": 0.0, "minilm": 0.0, "mpnet": 0.0, "distiluse": 0.0, "granite": 0.0},
+        "legacy-2": {"indo-e5-small": 0.0, "indobert": 0.0, "nusabert": 0.0, "indo-simcse": 0.0, "e5-small": 0.0, "e5-base": 0.0, "minilm": 0.0, "mpnet": 0.0, "distiluse": 0.0, "granite": 0.0},
+        "legacy-3": {"indo-e5-small": 0.39687211023239827, "indobert": 0.5510783412125526, "nusabert": 0.4670856327898513, "indo-simcse": 0.29517928483124856, "e5-small": 0.14720837030164852, "e5-base": 0.25933129178795794, "minilm": 0.5584902587677155, "mpnet": 0.6330613553911106, "distiluse": 0.37454057756905496, "granite": 0.4162082482970295},
+        "legacy-4": {"indo-e5-small": 0.3194856741052558, "indobert": 0.7780336744362046, "nusabert": 0.6655412864201938, "indo-simcse": 0.8374615479218573, "e5-small": 0.13080521292999941, "e5-base": 0.16037136338077532, "minilm": 0.09353233114923154, "mpnet": 0.16303399055485826, "distiluse": 0.10684819933114413, "granite": 0.2200541114768467},
+        "legacy-5": {"indo-e5-small": 0.685695520951617, "indobert": 0.5202505324257939, "nusabert": 0.48052474592609373, "indo-simcse": 0.6579613203521741, "e5-small": 0.29355862703198127, "e5-base": 0.32967711187713533, "minilm": 0.5727273442000917, "mpnet": 0.6288320609608293, "distiluse": 0.8954258539686425, "granite": 0.28936025850314495},
+        "legacy-6": {"indo-e5-small": 0.6966544504642755, "indobert": 0.6044172556041454, "nusabert": 0.6276880416986825, "indo-simcse": 0.6680769878570653, "e5-small": 0.33175877945417503, "e5-base": 0.33875176685990915, "minilm": 0.5854300284526274, "mpnet": 0.5976973878132656, "distiluse": 0.6913571199379156, "granite": 0.30971595407233815},
+        "legacy-7": {"indo-e5-small": 0.9041840703063387, "indobert": 0.9887881090066143, "nusabert": 1.0023338456750555, "indo-simcse": 0.8113486927734518, "e5-small": 0.4601208076484943, "e5-base": 0.49503624734392776, "minilm": 0.9282577898555983, "mpnet": 1.0141165104414718, "distiluse": 0.9643151774029342, "granite": 0.5356094630166696},
+        "legacy-8": {"indo-e5-small": 1.2317532675752025, "indobert": 0.9394630154512713, "nusabert": 0.8455889822717964, "indo-simcse": 0.8942398962589373, "e5-small": 0.5407026052654635, "e5-base": 0.6330374216258623, "minilm": 0.6119554018789759, "mpnet": 0.8306244720597201, "distiluse": 1.0332120861349248, "granite": 0.662167217724206},
+        "legacy-10": {"indo-e5-small": 0.8796371426969068, "indobert": 0.803640606364516, "nusabert": 1.0607060630498106, "indo-simcse": 0.6678422989046164, "e5-small": 0.30752434540337353, "e5-base": 0.26798899608227744, "minilm": 0.4860231027560792, "mpnet": 0.5594079949804225, "distiluse": 0.9339624411357921, "granite": 0.4159270368048359},
+        "legacy-11": {"indo-e5-small": 0.6081170937759481, "indobert": 0.42103822693576687, "nusabert": 0.43945828258600494, "indo-simcse": 0.3994139104984521, "e5-small": 0.20555046430203597, "e5-base": 0.19878177076600997, "minilm": 0.4877927671160693, "mpnet": 0.27520568978094384, "distiluse": 0.3179250257101754, "granite": 0.2053652161247104},
+        "legacy-12": {"indo-e5-small": 0.9835224016241474, "indobert": 0.4161119272784406, "nusabert": 0.39615272853505223, "indo-simcse": 0.3921532870126045, "e5-small": 0.36229127402005834, "e5-base": 0.3104627672238701, "minilm": 0.8550287374527343, "mpnet": 0.9168144631442533, "distiluse": 0.6929417411393642, "granite": 0.3942794745762413},
+        "legacy-13": {"indo-e5-small": 0.9484135556221591, "indobert": 0.27268077356307413, "nusabert": 0.38382308799215026, "indo-simcse": 0.3409016889590389, "e5-small": 0.29447869793347703, "e5-base": 0.2903756685106803, "minilm": 0.4389663182483668, "mpnet": 0.6102575301294353, "distiluse": 0.6163829846265009, "granite": 0.4995619921208434},
+        "legacy-14": {"indo-e5-small": 0.701156776114144, "indobert": 0.535061918994684, "nusabert": 0.6083640123293071, "indo-simcse": 0.6084296971494129, "e5-small": 0.31739421122797123, "e5-base": 0.3733287435904199, "minilm": 0.6566761796707786, "mpnet": 0.7145549655867518, "distiluse": 0.8657783357016069, "granite": 0.3523430429584801},
+        "legacy-15": {"indo-e5-small": 0.6942897399114819, "indobert": 0.45796683183627057, "nusabert": 0.6250252605526714, "indo-simcse": 0.618875912253084, "e5-small": 0.3361667874596783, "e5-base": 0.3948449317775147, "minilm": 0.8034684525871015, "mpnet": 0.7841815208685337, "distiluse": 1.0927433711126824, "granite": 0.41201743012015063},
+        "legacy-16": {"indo-e5-small": 0.36162625219264677, "indobert": 0.901646634377547, "nusabert": 0.7903610570583088, "indo-simcse": 0.8601789684020815, "e5-small": 0.19089259759405752, "e5-base": 0.21483134829947123, "minilm": 0.4694987626639894, "mpnet": 0.221814461986303, "distiluse": 0.2106011351703863, "granite": 0.34034251065310916},
+        "legacy-17": {"indo-e5-small": 0.0, "indobert": 0.0, "nusabert": 0.0, "indo-simcse": 0.0, "e5-small": 0.0, "e5-base": 0.0, "minilm": 0.0, "mpnet": 0.0, "distiluse": 0.0, "granite": 0.0},
+        "legacy-18": {"indo-e5-small": 0.7917445090925701, "indobert": 0.5627042921141078, "nusabert": 0.40846121723038015, "indo-simcse": 0.3274532449742466, "e5-small": 0.3091856957172113, "e5-base": 0.1914591465753749, "minilm": 0.7231300140132213, "mpnet": 0.380189095399812, "distiluse": 0.43183862887896074, "granite": 0.2687938321168567},
+        "legacy-19": {"indo-e5-small": 0.7917445090925701, "indobert": 0.5627042921141078, "nusabert": 0.40846121723038015, "indo-simcse": 0.3274532449742466, "e5-small": 0.3091856957172113, "e5-base": 0.1914591465753749, "minilm": 0.7231300140132213, "mpnet": 0.380189095399812, "distiluse": 0.43183862887896074, "granite": 0.2687938321168567},
+        "legacy-20": {"indo-e5-small": 0.6000638279870887, "indobert": 0.47592920025933527, "nusabert": 0.44890817284682316, "indo-simcse": 0.35992901564261987, "e5-small": 0.28668130702530714, "e5-base": 0.22058379865805378, "minilm": 0.3448833227714489, "mpnet": 0.2695360710528014, "distiluse": 0.3383993380111724, "granite": 0.400911009409237},
+        "legacy-21": {"indo-e5-small": 0.8938059925585092, "indobert": 0.8396652949031156, "nusabert": 0.5310686735985636, "indo-simcse": 0.7029348851605639, "e5-small": 0.4638232244962014, "e5-base": 0.3965367072587572, "minilm": 0.5976510430880237, "mpnet": 0.570325703866667, "distiluse": 0.42258006166047873, "granite": 0.28894728459637536},
+        "legacy-22": {"indo-e5-small": 0.6371057851713937, "indobert": 0.4595234329516402, "nusabert": 0.7171537798908664, "indo-simcse": 0.8147391310895532, "e5-small": 0.32785861041858133, "e5-base": 0.34832928136606645, "minilm": 0.971811096364922, "mpnet": 0.5858230941135891, "distiluse": 0.25424519815662433, "granite": 0.39605746823687765},
+        "legacy-23": {"indo-e5-small": 0.6949898154178252, "indobert": 0.7656184317950662, "nusabert": 0.7129650095096235, "indo-simcse": 0.8325103094875697, "e5-small": 0.3460699494154868, "e5-base": 0.385281200587842, "minilm": 0.7672494640801373, "mpnet": 0.5762121714775186, "distiluse": 0.3038938078773431, "granite": 0.3831476815198668},
+        "legacy-24": {"indo-e5-small": 0.8201082982041153, "indobert": 1.1358665867121418, "nusabert": 0.9974333685352964, "indo-simcse": 0.9225876581666863, "e5-small": 0.3766156102767586, "e5-base": 0.4591506937533311, "minilm": 0.62037468832332, "mpnet": 0.5361121798686763, "distiluse": 0.3034846101225721, "granite": 0.47742877141474166},
+        "legacy-25": {"indo-e5-small": 0.6729461334782536, "indobert": 0.7776489409968832, "nusabert": 0.7739592027986109, "indo-simcse": 0.990008006840684, "e5-small": 0.27120454956888757, "e5-base": 0.30110266899956867, "minilm": 0.5050776937562937, "mpnet": 0.6426224252652044, "distiluse": 0.3515245206353854, "granite": 0.28953582836601194},
+        "legacy-26": {"indo-e5-small": 0.41849863437380597, "indobert": 0.6388073603199628, "nusabert": 0.7500672668343255, "indo-simcse": 0.6423129826793544, "e5-small": 0.23249016422129323, "e5-base": 0.2752366767288947, "minilm": 0.645813947267277, "mpnet": 0.42797638556203726, "distiluse": 0.19044230245852134, "granite": 0.32820124243989857},
+        "legacy-27": {"indo-e5-small": 0.0, "indobert": 0.0, "nusabert": 0.0, "indo-simcse": 0.0, "e5-small": 0.0, "e5-base": 0.0, "minilm": 0.0, "mpnet": 0.0, "distiluse": 0.0, "granite": 0.0},
+        "legacy-28": {"indo-e5-small": 1.033352360768063, "indobert": 1.3623719012650661, "nusabert": 1.217726663578307, "indo-simcse": 1.1907034798344318, "e5-small": 0.4855971689533889, "e5-base": 0.41533813188211705, "minilm": 0.7831399695199666, "mpnet": 0.7842967714176653, "distiluse": 0.41465377338465137, "granite": 0.48252396227265604},
+        "legacy-29": {"indo-e5-small": 1.05541162215326, "indobert": 1.002639925921759, "nusabert": 0.8538229997336112, "indo-simcse": 1.0285985369081865, "e5-small": 0.4258117179504483, "e5-base": 0.4379908394023588, "minilm": 0.6924472416064755, "mpnet": 0.6191804096488894, "distiluse": 0.8882366068834215, "granite": 0.4710521400644892},
+        "legacy-30": {"indo-e5-small": 0.7718244057622772, "indobert": 0.6874994091396749, "nusabert": 0.6190942139804981, "indo-simcse": 0.8111568038208912, "e5-small": 0.25759614565504785, "e5-base": 0.3319881924112317, "minilm": 0.5872733727820432, "mpnet": 0.6106501345640425, "distiluse": 1.0493654973018347, "granite": 0.2913080317084833},
+        "legacy-31": {"indo-e5-small": 0.6786153187882066, "indobert": 0.2765679491464948, "nusabert": 0.24052366596776306, "indo-simcse": 0.48892801015475845, "e5-small": 0.25096057193282234, "e5-base": 0.28843705267970093, "minilm": 0.5021736350138173, "mpnet": 0.46755876452616196, "distiluse": 0.5014547713518747, "granite": 0.4351027725798001},
+        "legacy-32": {"indo-e5-small": 1.0015146921481606, "indobert": 0.6332918600480876, "nusabert": 0.786648722972852, "indo-simcse": 0.7396744458082558, "e5-small": 0.4781912150957147, "e5-base": 0.5395555748662691, "minilm": 0.7678111252251687, "mpnet": 0.7625651431582792, "distiluse": 0.6613573674676712, "granite": 0.5740636853637021},
+        "legacy-33": {"indo-e5-small": 0.28472689736302426, "indobert": 0.5938797401323741, "nusabert": 0.5705044150787293, "indo-simcse": 0.7107079063227106, "e5-small": 0.11336221821120042, "e5-base": 0.11874477340046555, "minilm": 0.17074035572993285, "mpnet": 0.24062660033290625, "distiluse": 0.14470081682754116, "granite": 0.2092208468640783},
+        "legacy-34": {"indo-e5-small": 0.9591711636721418, "indobert": 1.3129511662422757, "nusabert": 1.2076875675060423, "indo-simcse": 0.9201223462399862, "e5-small": 0.539718013802796, "e5-base": 0.557138353546102, "minilm": 0.9587534289868858, "mpnet": 1.0820887207916376, "distiluse": 0.9542970139380093, "granite": 0.6398539493685051},
+        "legacy-35": {"indo-e5-small": 0.46961739227322097, "indobert": 0.0, "nusabert": 0.0, "indo-simcse": 0.0, "e5-small": 0.15272162999068353, "e5-base": 0.17725328628625509, "minilm": 0.37347116382819273, "mpnet": 0.6214414981520702, "distiluse": 0.2971763615169333, "granite": 0.3434396096349722},
+        "person-001": {"indo-e5-small": 0.5266776043962172, "indobert": 0.7663499768098666, "nusabert": 0.8455683756662864, "indo-simcse": 0.6210309463154056, "e5-small": 0.28747732245211494, "e5-base": 0.38383076457159476, "minilm": 0.2866310002284525, "mpnet": 0.6305423752088257, "distiluse": 0.42012035622169297, "granite": 0.3632790703280121},
+        "person-002": {"indo-e5-small": 0.7087930916006441, "indobert": 0.509993936045932, "nusabert": 0.30550485054522203, "indo-simcse": 0.3449323758686341, "e5-small": 0.254831720575437, "e5-base": 0.2717475452510501, "minilm": 0.38165960334912347, "mpnet": 0.44886199580960523, "distiluse": 0.33828519299204624, "granite": 0.23023174747222327},
+        "person-003": {"indo-e5-small": 0.4504947824850706, "indobert": 0.5509273107234296, "nusabert": 0.6197872115359938, "indo-simcse": 0.6715858322463882, "e5-small": 0.13906667870677147, "e5-base": 0.21513594927044552, "minilm": 0.4566751038866547, "mpnet": 0.3465625651891499, "distiluse": 0.33815117142495466, "granite": 0.1946942675416024},
+        "person-004": {"indo-e5-small": 0.31286340728181367, "indobert": 0.6268210588946306, "nusabert": 0.5316039510586602, "indo-simcse": 0.8300705838084832, "e5-small": 0.15588566322598224, "e5-base": 0.14244482460575206, "minilm": 0.5923465225395674, "mpnet": 0.40801299137186714, "distiluse": 0.15661647795712855, "granite": 0.24505742032195008},
+        "person-005": {"indo-e5-small": 0.6946189155268574, "indobert": 0.4715988746913569, "nusabert": 0.5130868847022675, "indo-simcse": 0.6935501634096889, "e5-small": 0.22334909366611005, "e5-base": 0.26018165536785876, "minilm": 0.4572978217868515, "mpnet": 0.3650732524253397, "distiluse": 0.36285907958622704, "granite": 0.32584642157647553},
+        "person-006": {"indo-e5-small": 0.523518380218277, "indobert": 0.6227894343958894, "nusabert": 0.5356248789058458, "indo-simcse": 0.5950570718515857, "e5-small": 0.2508829234591475, "e5-base": 0.18305433101220162, "minilm": 0.31113080629629153, "mpnet": 0.7401369759642455, "distiluse": 0.5093857949049991, "granite": 0.24574879000810337},
+        "person-007": {"indo-e5-small": 0.24784702703065997, "indobert": 0.6227839874640493, "nusabert": 0.5003958994417776, "indo-simcse": 0.5969281552820236, "e5-small": 0.1962791750468007, "e5-base": 0.24311462120465538, "minilm": 0.3339251063790632, "mpnet": 0.27677914642773777, "distiluse": 0.34995069132085854, "granite": 0.15165127101809942},
+        "person-008": {"indo-e5-small": 0.5659939763833975, "indobert": 0.9192478260342125, "nusabert": 0.7065360711850608, "indo-simcse": 0.9655021342890726, "e5-small": 0.3450829546694147, "e5-base": 0.27848140824926887, "minilm": 0.49495048209255094, "mpnet": 0.43613900411353856, "distiluse": 0.6759631093059054, "granite": 0.19317835077985965},
+        "person-009": {"indo-e5-small": 0.7232774203258018, "indobert": 0.2679605452138142, "nusabert": 0.28797575188774005, "indo-simcse": 0.3472520395032166, "e5-small": 0.17136486191657754, "e5-base": 0.22276001990679145, "minilm": 0.28033381435288174, "mpnet": 0.22408331200092482, "distiluse": 0.24945707350056667, "granite": 0.30490637673364107},
+        "person-010": {"indo-e5-small": 0.8729565532071488, "indobert": 0.8361771108335775, "nusabert": 0.6202660058334625, "indo-simcse": 0.6700088316818268, "e5-small": 0.36747513684397914, "e5-base": 0.3890169763616083, "minilm": 0.9203200885067913, "mpnet": 0.8344169321103299, "distiluse": 0.685022377206952, "granite": 0.3910901824393237},
+        "person-011": {"indo-e5-small": 0.5465776130189085, "indobert": 0.9015003691384548, "nusabert": 0.7163671792769013, "indo-simcse": 0.8848190276223434, "e5-small": 0.1563642465441462, "e5-base": 0.15651584037743752, "minilm": 0.35618295468439504, "mpnet": 0.24013063999062378, "distiluse": 0.5197342737061206, "granite": 0.316374698664746},
+        "person-012": {"indo-e5-small": 0.8399456090695442, "indobert": 0.577006018666858, "nusabert": 0.587546236660842, "indo-simcse": 0.6855800720525725, "e5-small": 0.21817772993433748, "e5-base": 0.2904668410545637, "minilm": 0.33183119685248086, "mpnet": 0.3257852490708453, "distiluse": 0.2278377675536367, "granite": 0.5094458459976741},
+        "person-013": {"indo-e5-small": 0.44143749884828154, "indobert": 0.8764321978865274, "nusabert": 0.8181931164408379, "indo-simcse": 1.0435557437955283, "e5-small": 0.20065525433939152, "e5-base": 0.21015614552526277, "minilm": 0.39333534863074787, "mpnet": 0.34415281037850926, "distiluse": 0.2386273928908468, "granite": 0.2356839354942964},
+        "person-014": {"indo-e5-small": 0.9114969244262174, "indobert": 0.8786473331163036, "nusabert": 0.6883991627992258, "indo-simcse": 0.7045739669749983, "e5-small": 0.4077693295871455, "e5-base": 0.42689411703105773, "minilm": 0.6364883748893995, "mpnet": 0.7843214400793043, "distiluse": 0.8315154794848278, "granite": 0.39722423258017175},
+        "person-015": {"indo-e5-small": 0.6268678932369227, "indobert": 0.6332220229181851, "nusabert": 0.49374494763089527, "indo-simcse": 0.4462016450276098, "e5-small": 0.16200179051085048, "e5-base": 0.15989275615542312, "minilm": 0.4450839220771085, "mpnet": 0.3707082522829781, "distiluse": 0.21650315057453223, "granite": 0.23962151560767178},
+        "person-016": {"indo-e5-small": 0.5793798882180957, "indobert": 0.7425700216379004, "nusabert": 0.7065324952852606, "indo-simcse": 1.1482175882105177, "e5-small": 0.24088634519993204, "e5-base": 0.2254458806208645, "minilm": 0.18636586657509932, "mpnet": 0.6204555238899624, "distiluse": 0.601156784281295, "granite": 0.3217976113730161},
+        "person-017": {"indo-e5-small": 0.7145218635210357, "indobert": 0.8695109473502899, "nusabert": 0.8793374342879509, "indo-simcse": 1.0019178706287113, "e5-small": 0.2536383960548641, "e5-base": 0.2868886400900233, "minilm": 0.7584598735536805, "mpnet": 0.6073979193382741, "distiluse": 0.5815640662927241, "granite": 0.3778586515647822},
+        "person-018": {"indo-e5-small": 0.7676842944526895, "indobert": 0.7120214270464232, "nusabert": 0.8825839565509274, "indo-simcse": 1.0578598471634342, "e5-small": 0.2569327803192846, "e5-base": 0.20617012863852963, "minilm": 0.35345530540200937, "mpnet": 0.6828338356438626, "distiluse": 0.5501446052956173, "granite": 0.3840987862626258},
+        "person-019": {"indo-e5-small": 0.6593620624310368, "indobert": 1.006384587481523, "nusabert": 0.7883851395815069, "indo-simcse": 0.6113351166608154, "e5-small": 0.3404383838529393, "e5-base": 0.20922223489892255, "minilm": 0.6656494751960306, "mpnet": 0.6449524489281288, "distiluse": 0.2609231002810335, "granite": 0.15310564981877342},
+        "person-020": {"indo-e5-small": 1.056310555776239, "indobert": 0.7122045216264845, "nusabert": 0.7879297137442585, "indo-simcse": 0.793542104252063, "e5-small": 0.31050091487072223, "e5-base": 0.3205911972042037, "minilm": 0.9617492869364866, "mpnet": 1.0006811993198004, "distiluse": 0.35086281394719165, "granite": 0.24970935048826612},
+        "person-021": {"indo-e5-small": 0.6357889940981558, "indobert": 0.9894941174904615, "nusabert": 1.0032095181710687, "indo-simcse": 0.9049558873521388, "e5-small": 0.24190466300223806, "e5-base": 0.27041776803813444, "minilm": 0.9250837126680971, "mpnet": 0.7080457610298414, "distiluse": 0.38058265232511673, "granite": 0.43584104234960613},
+        "person-022": {"indo-e5-small": 0.4327052936026944, "indobert": 0.713440518527981, "nusabert": 0.7294034638845848, "indo-simcse": 0.6198376448957962, "e5-small": 0.16243459401718696, "e5-base": 0.1641579599367971, "minilm": 0.5154741166102312, "mpnet": 0.23918733471024062, "distiluse": 0.41402168650853516, "granite": 0.3844239570203053},
+        "person-023": {"indo-e5-small": 0.9648059837479382, "indobert": 0.6369109415676049, "nusabert": 0.5024921807935305, "indo-simcse": 0.9397908959691839, "e5-small": 0.3407939045121826, "e5-base": 0.28611211266297276, "minilm": 0.7878495417806607, "mpnet": 0.5228694790065707, "distiluse": 0.656042294174386, "granite": 0.20257181520691905},
+        "person-024": {"indo-e5-small": 0.9032145619645924, "indobert": 0.7535090009202826, "nusabert": 0.6349734249585913, "indo-simcse": 0.753252349390375, "e5-small": 0.43205636487648685, "e5-base": 0.33153919929406495, "minilm": 0.7424289521923623, "mpnet": 0.9104571191665605, "distiluse": 0.5666875685778057, "granite": 0.5016302039898779},
+        "person-025": {"indo-e5-small": 0.6569433507242495, "indobert": 0.9377890295078906, "nusabert": 0.6165873838656606, "indo-simcse": 0.4693886410141369, "e5-small": 0.2947334829831822, "e5-base": 0.21407974937454052, "minilm": 0.44985942568397325, "mpnet": 0.23632147215286148, "distiluse": 0.34574154250311534, "granite": 0.2109275638875058},
+        "person-026": {"indo-e5-small": 0.43799500780554845, "indobert": 0.5243604212692017, "nusabert": 0.3789128682443124, "indo-simcse": 0.47379705146886564, "e5-small": 0.1986840637099165, "e5-base": 0.27800959386940827, "minilm": 0.29615247163457625, "mpnet": 0.2361096225228878, "distiluse": 0.228934519221952, "granite": 0.16740295651528225},
+        "person-027": {"indo-e5-small": 1.0047610055821616, "indobert": 0.8881293020257887, "nusabert": 0.6142193867564019, "indo-simcse": 0.9070257634815432, "e5-small": 0.4453544988130994, "e5-base": 0.4918584970498059, "minilm": 0.5377593202630485, "mpnet": 0.7361080208402861, "distiluse": 0.864921430905832, "granite": 0.3274628933915206},
+        "person-028": {"indo-e5-small": 0.3411028365547262, "indobert": 0.5482154553831331, "nusabert": 0.5505293947964813, "indo-simcse": 0.7372394594663313, "e5-small": 0.1143787560080793, "e5-base": 0.2129920209172271, "minilm": 0.2603612268541063, "mpnet": 0.3940611522182124, "distiluse": 0.6667909425557653, "granite": 0.34083459525884197},
+        "person-029": {"indo-e5-small": 0.13571853530226521, "indobert": 0.6886103626473888, "nusabert": 0.5465373211487657, "indo-simcse": 0.9268490861386971, "e5-small": 0.06964588445042401, "e5-base": 0.08224286780789102, "minilm": 0.2841468243992791, "mpnet": 0.07016525741961155, "distiluse": 0.3095715678991147, "granite": 0.21773546777695557},
+        "person-030": {"indo-e5-small": 0.7920637990794758, "indobert": 0.41915017056124676, "nusabert": 0.495484272494376, "indo-simcse": 0.565404555259092, "e5-small": 0.4289602981048586, "e5-base": 0.42651060423055326, "minilm": 0.754204866782638, "mpnet": 0.9066721207391631, "distiluse": 0.5678965115536562, "granite": 0.4086671109816413},
+        "person-031": {"indo-e5-small": 0.763345564584678, "indobert": 0.489210298691461, "nusabert": 0.30862180960061625, "indo-simcse": 0.25746888845908084, "e5-small": 0.1715083776746425, "e5-base": 0.17980229813779133, "minilm": 0.25361421977433385, "mpnet": 0.2274455836333883, "distiluse": 0.27766866197561935, "granite": 0.2550477410182752},
+        "person-032": {"indo-e5-small": 0.2996050558842008, "indobert": 0.4969671464260409, "nusabert": 0.594798558388303, "indo-simcse": 0.29481254096451126, "e5-small": 0.09790762300029465, "e5-base": 0.12207827812000784, "minilm": 0.34665454272569096, "mpnet": 0.6040131233150707, "distiluse": 0.3570611207870445, "granite": 0.24742073155500377},
+        "person-033": {"indo-e5-small": 0.30205341197706626, "indobert": 0.44214040508222613, "nusabert": 0.3218729288459215, "indo-simcse": 0.2081750671681966, "e5-small": 0.07757028665021204, "e5-base": 0.1256625570854122, "minilm": 0.3110971472029104, "mpnet": 0.24596617523447803, "distiluse": 0.15975026783570337, "granite": 0.31749538743228767},
+        "person-034": {"indo-e5-small": 0.5226324297329402, "indobert": 0.33800653972361816, "nusabert": 0.344360175554394, "indo-simcse": 0.2252508917782686, "e5-small": 0.201528296345349, "e5-base": 0.2876215326044525, "minilm": 0.4966951920473785, "mpnet": 0.430859326934491, "distiluse": 0.2746145259254359, "granite": 0.23519351692307683},
+        "person-035": {"indo-e5-small": 0.22820701004143076, "indobert": 0.13836612941230242, "nusabert": 0.11644470816787016, "indo-simcse": 0.09894136860877142, "e5-small": 0.12817891028561137, "e5-base": 0.0803800125921338, "minilm": 0.17207097585585474, "mpnet": 0.3948397868964889, "distiluse": 0.1417064742388888, "granite": 0.11205500516214788},
+        "person-036": {"indo-e5-small": 0.2968989918807497, "indobert": 0.42947842898683847, "nusabert": 0.2540547444047311, "indo-simcse": 0.19752587128889254, "e5-small": 0.08133638973360113, "e5-base": 0.14327856974114478, "minilm": 0.19821456128116474, "mpnet": 0.3291094870642916, "distiluse": 0.18487647809516639, "granite": 0.26158465436133427},
+        "person-037": {"indo-e5-small": 0.2738966722388137, "indobert": 0.19403281129754257, "nusabert": 0.16933181802645064, "indo-simcse": 0.1875791980951939, "e5-small": 0.1221794804585598, "e5-base": 0.1193611413946605, "minilm": 0.40288428023628897, "mpnet": 0.23285674293874892, "distiluse": 0.14161288197437413, "granite": 0.30346119498176516},
+        "person-038": {"indo-e5-small": 0.2993231889493293, "indobert": 0.44698201658954995, "nusabert": 0.41848169599227203, "indo-simcse": 0.1656977136728891, "e5-small": 0.0722115059022052, "e5-base": 0.08695476465599923, "minilm": 0.22080517553335322, "mpnet": 0.08802149205225156, "distiluse": 0.12892618675139858, "granite": 0.28489518183130613},
+        "person-039": {"indo-e5-small": 0.4143968028582158, "indobert": 0.3325631895977189, "nusabert": 0.3716002582635594, "indo-simcse": 0.2571197276110377, "e5-small": 0.08261107906116129, "e5-base": 0.09605840784678796, "minilm": 0.22348444973535597, "mpnet": 0.16900541219496315, "distiluse": 0.24156863948563734, "granite": 0.45562118446518163},
+        "person-040": {"indo-e5-small": 0.22173819266033093, "indobert": 0.3002036906359392, "nusabert": 0.32342799177766085, "indo-simcse": 0.2058504318557595, "e5-small": 0.07989019198642387, "e5-base": 0.11538392521105349, "minilm": 0.1811506144229147, "mpnet": 0.11503841775601666, "distiluse": 0.256563212123166, "granite": 0.36259068213517454},
+        "person-041": {"indo-e5-small": 0.29520531552541784, "indobert": 0.2746401763858917, "nusabert": 0.23449676803650701, "indo-simcse": 0.15255634553731473, "e5-small": 0.13259855120967637, "e5-base": 0.1186822711115429, "minilm": 0.7881363829902069, "mpnet": 0.23513233373228098, "distiluse": 0.3662006305253626, "granite": 0.3254579510565484},
+        "person-042": {"indo-e5-small": 0.3638338963627918, "indobert": 0.1938959168642242, "nusabert": 0.3016985780857955, "indo-simcse": 0.1948634434031392, "e5-small": 0.08192297723945759, "e5-base": 0.09187304249505361, "minilm": 0.301229855248687, "mpnet": 0.12413788005319816, "distiluse": 0.15610947260702754, "granite": 0.16223695845999894},
+        "person-043": {"indo-e5-small": 0.8182218043119465, "indobert": 0.3732447737908231, "nusabert": 0.4961353411062442, "indo-simcse": 0.2519684926172692, "e5-small": 0.1505394415608854, "e5-base": 0.19257637534017688, "minilm": 0.2935429466072806, "mpnet": 0.25673368038592287, "distiluse": 0.36579410734805295, "granite": 0.42774758906800325},
+        "person-044": {"indo-e5-small": 0.3713038265380428, "indobert": 0.7149447939461635, "nusabert": 0.5977591521830351, "indo-simcse": 0.34201936206207073, "e5-small": 0.13866603884292325, "e5-base": 0.1454192251504275, "minilm": 0.3375021083690627, "mpnet": 0.5885927093216988, "distiluse": 0.23918973543095917, "granite": 0.40764705428957887},
+        "person-045": {"indo-e5-small": 0.14395368690304575, "indobert": 0.16741308727890164, "nusabert": 0.16230768232839693, "indo-simcse": 0.09478167315811223, "e5-small": 0.030693876557313548, "e5-base": 0.05201626827771186, "minilm": 0.05866966437829894, "mpnet": 0.2863513711601376, "distiluse": 0.1074622385900499, "granite": 0.11345352626414956},
+        "person-046": {"indo-e5-small": 0.3988216437440072, "indobert": 0.4477707397080286, "nusabert": 0.4612889507451195, "indo-simcse": 0.45728856903711235, "e5-small": 0.2559902259850725, "e5-base": 0.2672777857608314, "minilm": 0.5646349608351994, "mpnet": 0.6919257914798798, "distiluse": 0.5048137198057617, "granite": 0.2541697566206087},
+        "person-047": {"indo-e5-small": 0.610764393190116, "indobert": 0.827053040905092, "nusabert": 0.3404447281555235, "indo-simcse": 0.578108191742512, "e5-small": 0.3702791218700135, "e5-base": 0.3459859045094983, "minilm": 0.47193760567117554, "mpnet": 0.5539078075181165, "distiluse": 0.5576347127057267, "granite": 0.3948219378811793},
+        "person-048": {"indo-e5-small": 0.638098731572128, "indobert": 0.6492136103158791, "nusabert": 0.8991148716014333, "indo-simcse": 0.4783364870207879, "e5-small": 0.3229243344013918, "e5-base": 0.2890860006786049, "minilm": 0.6669089162698105, "mpnet": 0.35162165512516314, "distiluse": 0.5749174301007254, "granite": 0.36508260579619395},
+        "person-049": {"indo-e5-small": 0.5672285246314088, "indobert": 0.2329870183540339, "nusabert": 0.27741494031212693, "indo-simcse": 0.36600615141742604, "e5-small": 0.27708184889458376, "e5-base": 0.33782008069386305, "minilm": 0.3092205352922132, "mpnet": 0.4905708997431753, "distiluse": 0.45967588780777474, "granite": 0.2327197704173961},
+        "person-050": {"indo-e5-small": 0.5477841390770299, "indobert": 0.5975385738716175, "nusabert": 0.48790880364087363, "indo-simcse": 0.6287662868118107, "e5-small": 0.2870562060586534, "e5-base": 0.32047417261040284, "minilm": 0.39110060158431803, "mpnet": 0.335579117709732, "distiluse": 0.6851761345895618, "granite": 0.3582690987053281},
+        "person-051": {"indo-e5-small": 0.7616902196953131, "indobert": 0.6814515981236983, "nusabert": 0.6213732115889672, "indo-simcse": 0.8767612882957428, "e5-small": 0.39045546118408664, "e5-base": 0.46070595460505787, "minilm": 0.8134828559059392, "mpnet": 0.8926107789576624, "distiluse": 0.6877249120771557, "granite": 0.3760897366128851},
+        "person-052": {"indo-e5-small": 0.5070292376703215, "indobert": 0.6058780138680743, "nusabert": 0.4666264567627691, "indo-simcse": 0.4475334756451832, "e5-small": 0.23176159485215225, "e5-base": 0.2423275296875628, "minilm": 0.8665349198165255, "mpnet": 0.6093944463341086, "distiluse": 0.3860521190137062, "granite": 0.37425897114516243},
+        "person-053": {"indo-e5-small": 0.45144666583161297, "indobert": 0.24261566492371253, "nusabert": 0.238245951961194, "indo-simcse": 0.2541563341982413, "e5-small": 0.13041526072962073, "e5-base": 0.14179606175739348, "minilm": 0.4126534147291149, "mpnet": 0.2900306461098865, "distiluse": 0.3118770408606348, "granite": 0.21263265029166897},
+        "person-054": {"indo-e5-small": 0.6876035262885246, "indobert": 0.7666520099309989, "nusabert": 0.7314469394430884, "indo-simcse": 0.5574061400310689, "e5-small": 0.4030204058485492, "e5-base": 0.3768399104353525, "minilm": 0.49239653407821804, "mpnet": 0.6161241685455754, "distiluse": 0.57469964300155, "granite": 0.28901428569858784},
+        "person-055": {"indo-e5-small": 0.863251902185393, "indobert": 0.6404956100063257, "nusabert": 0.5932417833379685, "indo-simcse": 0.6951392227254501, "e5-small": 0.37010731753110976, "e5-base": 0.42079255966641405, "minilm": 0.6663704539587106, "mpnet": 0.7408384668165489, "distiluse": 0.656842023387012, "granite": 0.446994959839297},
+        "person-056": {"indo-e5-small": 0.5610195515785827, "indobert": 0.4103465352290201, "nusabert": 0.3139353932504301, "indo-simcse": 0.33176108678984967, "e5-small": 0.28266530676501944, "e5-base": 0.2664761264478489, "minilm": 0.5025168510709279, "mpnet": 0.6085038730316346, "distiluse": 0.23258956808763445, "granite": 0.3379428891370425},
+        "person-057": {"indo-e5-small": 0.39322979714959627, "indobert": 0.2584781647189104, "nusabert": 0.40348197854540907, "indo-simcse": 0.44389289841173285, "e5-small": 0.21500646209474278, "e5-base": 0.2564043954536396, "minilm": 0.2946753691561749, "mpnet": 0.35155885464612835, "distiluse": 0.25179028492684513, "granite": 0.2316442106553965},
+        "person-058": {"indo-e5-small": 0.6203073550842889, "indobert": 0.5301128743173332, "nusabert": 0.7008609437593453, "indo-simcse": 0.5954073180102043, "e5-small": 0.3690940348549304, "e5-base": 0.4438863026590357, "minilm": 0.5730999421394126, "mpnet": 0.7459328212558627, "distiluse": 0.7037102639350941, "granite": 0.3679598548798156},
+        "person-059": {"indo-e5-small": 0.8611121099848319, "indobert": 0.5253218359689835, "nusabert": 0.6295998898313301, "indo-simcse": 0.8300905677986032, "e5-small": 0.42185223994704807, "e5-base": 0.380740453381194, "minilm": 0.869761609128505, "mpnet": 0.9875042798599006, "distiluse": 0.9455031695354834, "granite": 0.41029345452767235},
+        "person-060": {"indo-e5-small": 0.36691200784810807, "indobert": 0.19952602349420132, "nusabert": 0.1691075899688607, "indo-simcse": 0.28232934994768777, "e5-small": 0.22243486141210667, "e5-base": 0.22173294256575546, "minilm": 0.35820348575877253, "mpnet": 0.46917444327156516, "distiluse": 0.33571175835858275, "granite": 0.22040306776865617},
+        "person-061": {"indo-e5-small": 0.6387196949878263, "indobert": 0.321328115997076, "nusabert": 0.520873189512319, "indo-simcse": 0.45795739461892015, "e5-small": 0.3038260253440082, "e5-base": 0.3261189745521014, "minilm": 0.683887179874154, "mpnet": 0.26723723167804364, "distiluse": 0.42038411805190157, "granite": 0.33157746377601566},
+        "person-062": {"indo-e5-small": 0.6133164117404033, "indobert": 0.5889669993936607, "nusabert": 0.49645604691185363, "indo-simcse": 0.4505933943446543, "e5-small": 0.23347270627985003, "e5-base": 0.31260901532420743, "minilm": 0.7451261724462737, "mpnet": 0.5820027071634264, "distiluse": 0.5375080007633279, "granite": 0.45259324413563107},
+        "person-063": {"indo-e5-small": 0.5333981745135337, "indobert": 0.40568780425742007, "nusabert": 0.33795091310026876, "indo-simcse": 0.7459430170080085, "e5-small": 0.2796840974926981, "e5-base": 0.33590091922225773, "minilm": 0.442465800555363, "mpnet": 0.5516934694808964, "distiluse": 0.43809456287018084, "granite": 0.2778549516169363},
+        "person-064": {"indo-e5-small": 0.9786787909630896, "indobert": 1.0269113559596048, "nusabert": 0.6550758070337572, "indo-simcse": 1.0467679164292825, "e5-small": 0.46163023045623364, "e5-base": 0.4766683704351929, "minilm": 0.872393348205989, "mpnet": 0.8069932991091, "distiluse": 1.124874339463423, "granite": 0.5212346121554896},
+        "person-065": {"indo-e5-small": 1.163214062040806, "indobert": 0.7979905463843334, "nusabert": 0.9982850499344755, "indo-simcse": 1.083747386845867, "e5-small": 0.4975675156440098, "e5-base": 0.5300094964058263, "minilm": 1.2518470854205133, "mpnet": 1.0749806145346843, "distiluse": 1.2277421125264776, "granite": 0.5396109901111762},
+        "person-066": {"indo-e5-small": 1.1474639090747756, "indobert": 0.38424591548686216, "nusabert": 0.5110209885398488, "indo-simcse": 0.6510918341625359, "e5-small": 0.35197980484072267, "e5-base": 0.4142268620492178, "minilm": 0.5595543837723308, "mpnet": 0.5657958454488035, "distiluse": 0.7342401655120058, "granite": 0.2994310254696121},
+        "person-067": {"indo-e5-small": 0.9461666832173434, "indobert": 0.6289078047883561, "nusabert": 0.7438162618373674, "indo-simcse": 0.8607371902626445, "e5-small": 0.47565054810846397, "e5-base": 0.49127855141709953, "minilm": 0.708207155856798, "mpnet": 0.7530614580565174, "distiluse": 0.7442033755954216, "granite": 0.4457572469120463},
+        "person-068": {"indo-e5-small": 0.7307334037857499, "indobert": 0.5341632345661741, "nusabert": 0.5325256166823021, "indo-simcse": 0.7367159205383855, "e5-small": 0.3151218157268271, "e5-base": 0.3139461871664982, "minilm": 0.7201468438505608, "mpnet": 0.6065372035937467, "distiluse": 1.0411621600658032, "granite": 0.32446283519509195},
+        "person-069": {"indo-e5-small": 0.7424053719350968, "indobert": 0.7086976835314257, "nusabert": 0.5411014342210921, "indo-simcse": 0.8613536102079526, "e5-small": 0.39316488140420497, "e5-base": 0.3671018016362144, "minilm": 0.49638292444669857, "mpnet": 0.5320190603405782, "distiluse": 0.44033991673500883, "granite": 0.4719364256959611},
+        "person-070": {"indo-e5-small": 0.6405225838904429, "indobert": 0.3941088416237428, "nusabert": 0.4654690133977068, "indo-simcse": 0.5514892343143664, "e5-small": 0.22581896513087257, "e5-base": 0.2671793774941175, "minilm": 0.5549306614291767, "mpnet": 0.40245921344412844, "distiluse": 0.39038721438454566, "granite": 0.33095061577369},
+        "person-071": {"indo-e5-small": 0.8505972875189486, "indobert": 1.1069943549239398, "nusabert": 0.8384901643943432, "indo-simcse": 1.1296281830498884, "e5-small": 0.4303169121192028, "e5-base": 0.4171221701562486, "minilm": 0.9229903219926877, "mpnet": 0.7660723816024919, "distiluse": 0.6634923417473563, "granite": 0.5458689419789132},
+        "person-072": {"indo-e5-small": 0.5370062245520969, "indobert": 0.407245314240672, "nusabert": 0.3922115906924093, "indo-simcse": 0.5506792772071548, "e5-small": 0.23386311076548036, "e5-base": 0.21443189751327307, "minilm": 0.36138597300999764, "mpnet": 0.28284646683878567, "distiluse": 0.5408291256138005, "granite": 0.2551987768839159},
+        "person-073": {"indo-e5-small": 0.7488959257965874, "indobert": 0.5192472725538251, "nusabert": 0.48401975841125316, "indo-simcse": 0.5345910913678693, "e5-small": 0.32623271406668497, "e5-base": 0.3113583568114237, "minilm": 0.9762623618380168, "mpnet": 0.4788827073514009, "distiluse": 0.7255154701638843, "granite": 0.33178789157774596},
+        "person-074": {"indo-e5-small": 0.5608617124606131, "indobert": 0.3521890096923707, "nusabert": 0.2863594863705303, "indo-simcse": 0.3715844656776598, "e5-small": 0.25900798389625523, "e5-base": 0.2565133243799283, "minilm": 0.565152597069349, "mpnet": 0.7482009727639622, "distiluse": 0.4432259569070749, "granite": 0.3036611111107258},
+        "person-075": {"indo-e5-small": 0.9254942814570706, "indobert": 0.8567910942489841, "nusabert": 0.7725484821199865, "indo-simcse": 0.7290158227025239, "e5-small": 0.5239939394060988, "e5-base": 0.5260028445625331, "minilm": 0.5615614177014796, "mpnet": 0.7129324677537433, "distiluse": 0.6349266171082245, "granite": 0.41420696913545835},
+        "person-076": {"indo-e5-small": 1.1400158754872862, "indobert": 1.3494432094134339, "nusabert": 1.0978060762098403, "indo-simcse": 1.0949818832033913, "e5-small": 0.4711879386431687, "e5-base": 0.4692306521007822, "minilm": 0.831094597706553, "mpnet": 0.62648698673436, "distiluse": 0.33575969345221063, "granite": 0.4864887437221164},
+        "person-077": {"indo-e5-small": 0.8977122353910562, "indobert": 1.0534817014201463, "nusabert": 0.8733629153796819, "indo-simcse": 0.6251677497158553, "e5-small": 0.28926678661305516, "e5-base": 0.3389707732552352, "minilm": 0.5633369398170707, "mpnet": 0.6348612853606611, "distiluse": 0.3988151660552362, "granite": 0.3951421863840501},
+        "person-078": {"indo-e5-small": 0.8048052006683012, "indobert": 0.7951568680621083, "nusabert": 0.6909704266760148, "indo-simcse": 0.9648711187398294, "e5-small": 0.3615915613331291, "e5-base": 0.29833882357979025, "minilm": 0.58091617260095, "mpnet": 0.6006366665429365, "distiluse": 0.47163959412945683, "granite": 0.2865697555212084},
+        "person-079": {"indo-e5-small": 0.7147091799992124, "indobert": 0.23593690496402903, "nusabert": 0.2841477905225401, "indo-simcse": 0.3900209812752599, "e5-small": 0.2621213063365066, "e5-base": 0.3385456770390953, "minilm": 0.7148995735641879, "mpnet": 0.49049615673265784, "distiluse": 0.6325570024884107, "granite": 0.3611978261855394},
+        "person-080": {"indo-e5-small": 0.9667783071554641, "indobert": 0.8927068759017446, "nusabert": 0.6149059883920502, "indo-simcse": 0.820352070088703, "e5-small": 0.29177704305145635, "e5-base": 0.3214898986700251, "minilm": 0.514437556269941, "mpnet": 0.7929819816672498, "distiluse": 0.7683989603603253, "granite": 0.22114714069746222},
+        "person-081": {"indo-e5-small": 0.7838090331542261, "indobert": 0.9114460603819385, "nusabert": 0.746232612823771, "indo-simcse": 1.030984604411775, "e5-small": 0.28176851054570523, "e5-base": 0.32029556488718747, "minilm": 0.5973126236645352, "mpnet": 0.6095742359167543, "distiluse": 0.3824106571488132, "granite": 0.34276852170399286},
+        "person-082": {"indo-e5-small": 0.5239028536379947, "indobert": 0.7047349421550932, "nusabert": 0.6642780332302045, "indo-simcse": 1.036063135936402, "e5-small": 0.27960273619357334, "e5-base": 0.24773956753107937, "minilm": 0.44971932406296555, "mpnet": 0.6725959678196324, "distiluse": 0.30696594446416814, "granite": 0.3715870467320156},
+        "person-083": {"indo-e5-small": 0.6668385892215214, "indobert": 0.9865220673153133, "nusabert": 0.7449980043701839, "indo-simcse": 0.5497828735863973, "e5-small": 0.2571179405779814, "e5-base": 0.30464399485897525, "minilm": 0.4616619700439239, "mpnet": 0.5338810917205751, "distiluse": 0.9239373180865591, "granite": 0.26363997208727485},
+        "person-084": {"indo-e5-small": 0.6162976039179271, "indobert": 0.9234483039625124, "nusabert": 0.8404827399447083, "indo-simcse": 0.9764867949817124, "e5-small": 0.22882398621086447, "e5-base": 0.2205296673386612, "minilm": 1.0895958672099002, "mpnet": 0.6871466849671064, "distiluse": 0.5221525148115909, "granite": 0.35117247486942627},
+        "person-085": {"indo-e5-small": 0.7652665334444412, "indobert": 1.2163203398181888, "nusabert": 1.2231659295130175, "indo-simcse": 1.2502010195273525, "e5-small": 0.3633739348276333, "e5-base": 0.33289079451804193, "minilm": 0.6201462224799895, "mpnet": 0.8403897135184657, "distiluse": 0.8358337169171968, "granite": 0.4380929764086957},
+        "person-086": {"indo-e5-small": 0.6898904682140542, "indobert": 0.6794978883685571, "nusabert": 0.8939160941826907, "indo-simcse": 0.976103617850512, "e5-small": 0.3108825592770483, "e5-base": 0.2750674395379531, "minilm": 0.679886677600236, "mpnet": 0.7125745740806259, "distiluse": 0.42222644642451557, "granite": 0.279553331153335},
+        "person-087": {"indo-e5-small": 0.4856907568749948, "indobert": 1.139207883881739, "nusabert": 0.9034727238613894, "indo-simcse": 0.6492097184641317, "e5-small": 0.2527015035909092, "e5-base": 0.2870291130601809, "minilm": 0.3199556376781118, "mpnet": 0.3978373911107229, "distiluse": 0.20590133901105181, "granite": 0.35383212946101117},
+        "person-088": {"indo-e5-small": 1.0106615898016458, "indobert": 0.9202631457556619, "nusabert": 0.8693023625672107, "indo-simcse": 0.9871092333638933, "e5-small": 0.31631716603322607, "e5-base": 0.38625382861140595, "minilm": 0.6155051841158564, "mpnet": 0.6887800204539801, "distiluse": 0.3947400452895198, "granite": 0.36912183817162747},
+        "person-089": {"indo-e5-small": 0.881738429546638, "indobert": 1.1276275993695422, "nusabert": 0.7058167385802996, "indo-simcse": 0.7772746028496788, "e5-small": 0.22997022663080366, "e5-base": 0.30399661385812676, "minilm": 0.6490488961075037, "mpnet": 0.7298947514237983, "distiluse": 0.19479186212296037, "granite": 0.3419603678742297},
+        "person-090": {"indo-e5-small": 0.2293532616732585, "indobert": 0.2807947607974749, "nusabert": 0.2704008140854573, "indo-simcse": 0.3387573677081122, "e5-small": 0.12948276078309423, "e5-base": 0.1120977038720043, "minilm": 0.305238393582311, "mpnet": 0.3569960643682316, "distiluse": 0.15598263677722365, "granite": 0.3902284177486892},
+        "person-091": {"indo-e5-small": 0.8747103756360047, "indobert": 0.6205481310941168, "nusabert": 0.7803275045487732, "indo-simcse": 0.4118799277989071, "e5-small": 0.41537262116327195, "e5-base": 0.49682165576669934, "minilm": 0.9248661668356751, "mpnet": 0.9183245205204453, "distiluse": 0.5333628734593338, "granite": 0.5362089803734795},
+        "person-092": {"indo-e5-small": 1.1417945698058733, "indobert": 0.4912962149821053, "nusabert": 0.4647032258678601, "indo-simcse": 0.6624413872665978, "e5-small": 0.4608508358317389, "e5-base": 0.48806508707626656, "minilm": 1.0274138267300568, "mpnet": 0.8030696005916986, "distiluse": 0.7399794605625017, "granite": 0.49502949284386827},
+        "person-093": {"indo-e5-small": 1.0732816339477937, "indobert": 0.7282842091454026, "nusabert": 0.5657914961076179, "indo-simcse": 0.8917880378700951, "e5-small": 0.4155092531498376, "e5-base": 0.38308149461283886, "minilm": 0.44596982905263743, "mpnet": 0.6545197152558769, "distiluse": 1.0220567273245735, "granite": 0.5131531947945581},
+        "person-094": {"indo-e5-small": 0.8483030884522657, "indobert": 0.6628160954089078, "nusabert": 0.5291670939811717, "indo-simcse": 0.8613176218306092, "e5-small": 0.3919598825955891, "e5-base": 0.39416495326443657, "minilm": 0.7828035212343998, "mpnet": 0.8659411218183259, "distiluse": 0.897765675209227, "granite": 0.5148062732754226},
+        "person-095": {"indo-e5-small": 0.9425939357396548, "indobert": 0.9430400371370673, "nusabert": 0.8067015961195928, "indo-simcse": 1.0649398633654044, "e5-small": 0.5150965321476858, "e5-base": 0.5044097897525852, "minilm": 0.9870207396625069, "mpnet": 0.7219838622673754, "distiluse": 0.8704687021558467, "granite": 0.5422852604453492},
+        "person-096": {"indo-e5-small": 1.1779423648148821, "indobert": 0.5944875715847754, "nusabert": 0.6220006910476954, "indo-simcse": 1.0703604392210848, "e5-small": 0.4898039153416438, "e5-base": 0.619156604183248, "minilm": 1.0577865226821404, "mpnet": 0.873882123095032, "distiluse": 0.8432863527101145, "granite": 0.6087582415403161},
+        "person-097": {"indo-e5-small": 0.8717717708922551, "indobert": 0.9602241049870576, "nusabert": 0.7991167134287037, "indo-simcse": 1.0416730329698514, "e5-small": 0.476272906291286, "e5-base": 0.4400722608046107, "minilm": 0.685549796723685, "mpnet": 1.0342642985614814, "distiluse": 0.5558407644774496, "granite": 0.560852247290253},
+        "person-098": {"indo-e5-small": 0.8437208232039001, "indobert": 0.5211565396071595, "nusabert": 0.7239629024903593, "indo-simcse": 1.053413803273581, "e5-small": 0.4713848718947077, "e5-base": 0.4931223956485755, "minilm": 0.8165988530649937, "mpnet": 0.4929364973746547, "distiluse": 0.6681887918248194, "granite": 0.5368493860347623},
+        "person-099": {"indo-e5-small": 0.7654974221110812, "indobert": 0.9625478268071191, "nusabert": 0.7438244793772253, "indo-simcse": 1.0263651325505503, "e5-small": 0.5012579111028107, "e5-base": 0.4886252416086254, "minilm": 0.7980972390439163, "mpnet": 1.0290813662225822, "distiluse": 0.7373223109193096, "granite": 0.5859490094311625},
+        "person-100": {"indo-e5-small": 0.874020096792729, "indobert": 0.8062559531143404, "nusabert": 0.7658526139575182, "indo-simcse": 0.9677080879151411, "e5-small": 0.4082501036473873, "e5-base": 0.423517305500858, "minilm": 0.34311503724004233, "mpnet": 0.632013242034645, "distiluse": 0.7999150891142934, "granite": 0.5542105742910322},
+        "person-101": {"indo-e5-small": 0.8759319363459295, "indobert": 0.9944323195035791, "nusabert": 0.8097960881136086, "indo-simcse": 1.0199210335316864, "e5-small": 0.4861443697634722, "e5-base": 0.441925731665257, "minilm": 0.998202427235869, "mpnet": 0.7371030426096967, "distiluse": 0.47123576105801457, "granite": 0.5558081105248304},
+        "person-102": {"indo-e5-small": 0.7822767354396588, "indobert": 0.4016710072269478, "nusabert": 0.4813788024163982, "indo-simcse": 0.8837196822615454, "e5-small": 0.47035622339336536, "e5-base": 0.48389622325781867, "minilm": 0.989543887871114, "mpnet": 0.8662049703156905, "distiluse": 0.6707293336802898, "granite": 0.5676429285889574},
+        "person-103": {"indo-e5-small": 1.0665366659799111, "indobert": 0.6828435082541685, "nusabert": 0.7323741703860553, "indo-simcse": 0.9900400164827419, "e5-small": 0.4847090727246633, "e5-base": 0.49561053301066926, "minilm": 0.8763119192053105, "mpnet": 0.5976335735155528, "distiluse": 0.47441535543954294, "granite": 0.48442774429834706},
+        "person-104": {"indo-e5-small": 1.1310415130461866, "indobert": 0.9989028934817397, "nusabert": 0.7618830378213528, "indo-simcse": 0.8270005532238819, "e5-small": 0.5414147505455199, "e5-base": 0.5510252752708448, "minilm": 1.0072332346221748, "mpnet": 1.0717784471636573, "distiluse": 0.810526153484344, "granite": 0.6569632159064378},
+        "person-105": {"indo-e5-small": 0.8871551124918726, "indobert": 0.6193840005541582, "nusabert": 0.671007491774975, "indo-simcse": 0.6724026617035621, "e5-small": 0.34263685009809364, "e5-base": 0.37084321520609437, "minilm": 0.5850570249576859, "mpnet": 0.8034916177232949, "distiluse": 0.5259458067230963, "granite": 0.4202688384694939},
+        "person-106": {"indo-e5-small": 1.0350740240759555, "indobert": 0.7787198929034275, "nusabert": 0.7864589015087662, "indo-simcse": 1.1848140461321646, "e5-small": 0.5068030014480441, "e5-base": 0.45235940349392306, "minilm": 0.5309767813587847, "mpnet": 0.6986455606794847, "distiluse": 0.5861077565047637, "granite": 0.5660582332383711},
+        "person-107": {"indo-e5-small": 1.036311114017783, "indobert": 0.9605466932767205, "nusabert": 0.9166827346448875, "indo-simcse": 0.9591223683296305, "e5-small": 0.46185527028452833, "e5-base": 0.46056507404166164, "minilm": 0.81863716556817, "mpnet": 0.8673278672016547, "distiluse": 0.9098812739229571, "granite": 0.5139797775196918},
+        "person-108": {"indo-e5-small": 0.9472440846092507, "indobert": 0.6681935161489312, "nusabert": 0.5826660723675317, "indo-simcse": 0.5352655448045038, "e5-small": 0.5622339480222305, "e5-base": 0.5909855564872704, "minilm": 0.973958532031202, "mpnet": 0.6983272593221366, "distiluse": 0.974526764885048, "granite": 0.5484866765818126},
+        "person-109": {"indo-e5-small": 0.8796948654763068, "indobert": 1.0405753917592087, "nusabert": 0.7447267911383311, "indo-simcse": 1.0029654878982002, "e5-small": 0.3933381557177678, "e5-base": 0.3666752347742408, "minilm": 0.5834694726547933, "mpnet": 0.7783220719971856, "distiluse": 0.9600440263936744, "granite": 0.36839720082882427},
+        "person-110": {"indo-e5-small": 1.1162116105002993, "indobert": 1.0456889506631837, "nusabert": 0.8634432573374716, "indo-simcse": 1.013690404132071, "e5-small": 0.5212797281468186, "e5-base": 0.45597398290412644, "minilm": 1.0577579160366832, "mpnet": 0.7920119949091621, "distiluse": 1.0595399451670013, "granite": 0.5851374823962082},
+        "person-111": {"indo-e5-small": 1.1183286513754669, "indobert": 1.0655502627285782, "nusabert": 1.0236712535205001, "indo-simcse": 0.9187267478535569, "e5-small": 0.510851718523906, "e5-base": 0.4363625285002376, "minilm": 0.3895064861941513, "mpnet": 0.7985831370706707, "distiluse": 0.5091049548582678, "granite": 0.5535346688954025},
+        "person-112": {"indo-e5-small": 0.8554690080131968, "indobert": 1.0336894643519212, "nusabert": 0.829540288849716, "indo-simcse": 0.8554473349097012, "e5-small": 0.47973212922718167, "e5-base": 0.46761238900988816, "minilm": 1.0794278231597254, "mpnet": 0.7165602863518914, "distiluse": 0.8448134717697441, "granite": 0.5649186897159676},
+        "person-113": {"indo-e5-small": 1.0748767869089755, "indobert": 0.7683866673778825, "nusabert": 0.8189537505363856, "indo-simcse": 0.6963217892025768, "e5-small": 0.4026468730477876, "e5-base": 0.3766296229036935, "minilm": 0.7570022823927272, "mpnet": 0.7144125684936562, "distiluse": 0.789912467252419, "granite": 0.4273079032636544},
+        "person-114": {"indo-e5-small": 0.9162480225648525, "indobert": 0.7829254774872672, "nusabert": 0.832089428068855, "indo-simcse": 1.0029834996848206, "e5-small": 0.4479842646223277, "e5-base": 0.4695992549942925, "minilm": 0.9025675353149811, "mpnet": 0.5581995436811542, "distiluse": 0.8658548560222402, "granite": 0.4853907806425048},
+        "person-115": {"indo-e5-small": 0.9780556477880233, "indobert": 1.056455806641878, "nusabert": 0.9064320453647728, "indo-simcse": 0.8224177950716526, "e5-small": 0.5073302879677553, "e5-base": 0.4759958684511452, "minilm": 0.9154651569910869, "mpnet": 0.8207515652302085, "distiluse": 0.7836542794590171, "granite": 0.612994241720819},
+        "person-116": {"indo-e5-small": 1.1692664314438996, "indobert": 1.029824573267118, "nusabert": 0.9414687602511704, "indo-simcse": 0.9318633906595841, "e5-small": 0.5390843060387576, "e5-base": 0.5103720606466379, "minilm": 0.8463726121158122, "mpnet": 1.0654843766477415, "distiluse": 0.8965420145461954, "granite": 0.42306999949026314},
+        "person-117": {"indo-e5-small": 1.0331756565339034, "indobert": 0.7917340343518646, "nusabert": 0.6282730045867355, "indo-simcse": 0.5289093449426608, "e5-small": 0.3492080939771191, "e5-base": 0.32661455966995934, "minilm": 0.819774842931036, "mpnet": 0.42654911093005077, "distiluse": 0.6235976081242013, "granite": 0.35742989717942825},
+        "person-118": {"indo-e5-small": 1.1287871205123337, "indobert": 0.8823500609614373, "nusabert": 0.9149552941607512, "indo-simcse": 0.8621753325180921, "e5-small": 0.5068980041239367, "e5-base": 0.4904531497380333, "minilm": 0.6233174060736434, "mpnet": 1.0173659960818848, "distiluse": 1.1370267448447409, "granite": 0.5100128903135598},
+        "person-119": {"indo-e5-small": 0.9425575341693245, "indobert": 0.88012791526302, "nusabert": 0.8518375579966411, "indo-simcse": 0.7473592951508565, "e5-small": 0.4521740603698467, "e5-base": 0.4424639295085402, "minilm": 0.4330064578769517, "mpnet": 0.5295142222636708, "distiluse": 0.3165335965056216, "granite": 0.6159614760889455},
+        "person-120": {"indo-e5-small": 1.0862215306656373, "indobert": 0.8451431682306347, "nusabert": 0.7818084818905826, "indo-simcse": 0.8894834794150912, "e5-small": 0.41404507518686445, "e5-base": 0.3913030315948764, "minilm": 0.73671226933077, "mpnet": 0.6109063347238116, "distiluse": 0.7123971284725047, "granite": 0.5260730482930952},
+        "person-121": {"indo-e5-small": 1.2728416317931328, "indobert": 1.4166079446302502, "nusabert": 1.1605364949916406, "indo-simcse": 1.2935703686956201, "e5-small": 0.6591579807966422, "e5-base": 0.5971956413998818, "minilm": 1.1124368510040923, "mpnet": 1.1399512286800793, "distiluse": 1.0496858855066058, "granite": 0.629241208546321},
+        "person-122": {"indo-e5-small": 1.278514435459612, "indobert": 1.1198785812914707, "nusabert": 1.0083247294526885, "indo-simcse": 1.1596710742498266, "e5-small": 0.5333414313548552, "e5-base": 0.5042360602448949, "minilm": 0.8055278535289451, "mpnet": 0.9070076431119939, "distiluse": 1.160196242602357, "granite": 0.5693443782074536},
+        "person-123": {"indo-e5-small": 1.0882097625243843, "indobert": 0.8214625065210424, "nusabert": 0.6600169591250251, "indo-simcse": 0.7043467796395265, "e5-small": 0.5173762656416455, "e5-base": 0.5146192045862064, "minilm": 0.8684407489128437, "mpnet": 0.6832613700969989, "distiluse": 0.9710582459797364, "granite": 0.471495317766686},
+        "person-124": {"indo-e5-small": 1.2133157178302723, "indobert": 1.4026842472818657, "nusabert": 1.2276078978013782, "indo-simcse": 1.4370217375280718, "e5-small": 0.613934141582012, "e5-base": 0.6202887086258142, "minilm": 1.1304506281464242, "mpnet": 1.0873863853436077, "distiluse": 1.141052836677003, "granite": 0.7110602716810643},
+        "person-125": {"indo-e5-small": 1.211352356331041, "indobert": 0.9580171262926831, "nusabert": 1.1419946588199057, "indo-simcse": 1.391052962571685, "e5-small": 0.5835285063932364, "e5-base": 0.576994313470221, "minilm": 1.0503531372971042, "mpnet": 1.0736107125485719, "distiluse": 1.0642020327228243, "granite": 0.5885170046736614},
+        "person-126": {"indo-e5-small": 1.1891040091370453, "indobert": 0.7577694983029241, "nusabert": 0.9254109595282203, "indo-simcse": 1.0242133379286926, "e5-small": 0.5172784395480198, "e5-base": 0.5618772845032082, "minilm": 1.0297524430600737, "mpnet": 0.8276935619705224, "distiluse": 0.9250362302560322, "granite": 0.5332474270053036},
+        "person-127": {"indo-e5-small": 1.2113437251760353, "indobert": 0.9296442486354708, "nusabert": 0.9531895531889288, "indo-simcse": 1.1416551152082492, "e5-small": 0.49953887316463147, "e5-base": 0.5231001053461066, "minilm": 0.9244415675204793, "mpnet": 0.948209773702014, "distiluse": 1.0142083198854606, "granite": 0.513928899455039},
+        "person-128": {"indo-e5-small": 0.7552106919243087, "indobert": 0.6905231624228607, "nusabert": 0.9094682159277689, "indo-simcse": 0.7897139805410277, "e5-small": 0.37205004870554337, "e5-base": 0.38084850955982724, "minilm": 0.7408772074924129, "mpnet": 0.7412070978629441, "distiluse": 0.9028672286630504, "granite": 0.35065277957156743},
+        "person-129": {"indo-e5-small": 1.2242498038182077, "indobert": 0.7189089689865894, "nusabert": 0.7382876701547633, "indo-simcse": 1.0863440006458753, "e5-small": 0.5747352184778326, "e5-base": 0.5149277970889475, "minilm": 0.9735946517309284, "mpnet": 0.8592872220615253, "distiluse": 1.037381024841078, "granite": 0.5562423163236007},
+        "person-130": {"indo-e5-small": 0.6689290687631044, "indobert": 0.2878655406280218, "nusabert": 0.434658562635808, "indo-simcse": 0.5409454139497729, "e5-small": 0.23061574805499874, "e5-base": 0.2762331092769093, "minilm": 0.3871594445570721, "mpnet": 0.39549163505630236, "distiluse": 0.5185660792895119, "granite": 0.30427700845665734},
+        "person-131": {"indo-e5-small": 1.2783089880148932, "indobert": 1.1944079485571726, "nusabert": 1.0453105895251316, "indo-simcse": 1.3905671753112219, "e5-small": 0.5606952469651386, "e5-base": 0.5624176819322081, "minilm": 0.9574911011706037, "mpnet": 1.0775616390273226, "distiluse": 1.083294808350111, "granite": 0.5996729331523282},
+        "person-132": {"indo-e5-small": 1.2302991712683646, "indobert": 1.095520397243457, "nusabert": 1.139953870037622, "indo-simcse": 1.319659642473512, "e5-small": 0.5036634012622809, "e5-base": 0.5116564431501717, "minilm": 0.8604920775260134, "mpnet": 0.992669530798705, "distiluse": 0.9550954321764749, "granite": 0.561961773931912},
+        "person-133": {"indo-e5-small": 0.9422950377628188, "indobert": 1.145789850577094, "nusabert": 0.912296708204926, "indo-simcse": 1.022956711199926, "e5-small": 0.5873724826018933, "e5-base": 0.5520939043914336, "minilm": 1.0565548156606008, "mpnet": 0.7273277145064647, "distiluse": 1.0699098172448038, "granite": 0.5055849093035264},
+        "person-134": {"indo-e5-small": 1.3430565350456376, "indobert": 1.188859880451585, "nusabert": 1.0132132337280089, "indo-simcse": 1.0564647775395872, "e5-small": 0.5444309085144802, "e5-base": 0.5018300601654937, "minilm": 1.0163428761718132, "mpnet": 0.9613616640920766, "distiluse": 0.9950341513427233, "granite": 0.5512501362396084},
+        "person-135": {"indo-e5-small": 1.2569542696597928, "indobert": 1.3388289235496702, "nusabert": 1.0936738082522894, "indo-simcse": 1.2793175114690751, "e5-small": 0.575955071620361, "e5-base": 0.5297490930302066, "minilm": 0.7924103548300436, "mpnet": 0.8618914398291103, "distiluse": 1.000351991070216, "granite": 0.6310833653894783},
+        "person-136": {"indo-e5-small": 0.9359500983459983, "indobert": 1.2566272639182987, "nusabert": 1.2381248793259323, "indo-simcse": 1.1933425516413136, "e5-small": 0.69232249214907, "e5-base": 0.6961900620243205, "minilm": 0.68939792819555, "mpnet": 1.065439409940788, "distiluse": 0.6994713571249976, "granite": 0.6728515051992325},
+        "person-137": {"indo-e5-small": 1.3892714868788796, "indobert": 1.243454464054103, "nusabert": 1.0924722625075158, "indo-simcse": 1.291191625084363, "e5-small": 0.691848865966549, "e5-base": 0.6706643460064877, "minilm": 1.115984438790173, "mpnet": 0.7191239683205783, "distiluse": 0.9517302308901272, "granite": 0.6970511584249067},
+        "person-138": {"indo-e5-small": 1.2006026439161306, "indobert": 1.4756010925579537, "nusabert": 1.4152910473372855, "indo-simcse": 1.3247759712698552, "e5-small": 0.6191470108574273, "e5-base": 0.689765401445479, "minilm": 0.9750101806939645, "mpnet": 1.1282881929050323, "distiluse": 1.1447302103840447, "granite": 0.6330193121297154},
+        "person-139": {"indo-e5-small": 1.2707881587065988, "indobert": 1.4905816400296583, "nusabert": 1.2085999562350007, "indo-simcse": 1.3216139800875775, "e5-small": 0.6119384712856669, "e5-base": 0.6647943325408181, "minilm": 1.2993982322708018, "mpnet": 0.9685167983863118, "distiluse": 1.2022780987517216, "granite": 0.6638321646404972},
+        "person-140": {"indo-e5-small": 1.305239116453438, "indobert": 1.1128885705995697, "nusabert": 1.0945374046661194, "indo-simcse": 1.0813722791236093, "e5-small": 0.6330555205800146, "e5-base": 0.6428967565553769, "minilm": 0.9676192165776004, "mpnet": 1.1388035240590106, "distiluse": 0.9928767138658686, "granite": 0.702333677084762},
+        "person-141": {"indo-e5-small": 1.0565905056696823, "indobert": 1.2070180427026578, "nusabert": 1.385563117963398, "indo-simcse": 1.1737657448995589, "e5-small": 0.6195106805802035, "e5-base": 0.6491924022435434, "minilm": 0.7460735890533557, "mpnet": 0.6503868905008149, "distiluse": 0.8196883319403029, "granite": 0.6364619226570637},
+        "person-142": {"indo-e5-small": 1.211684107384618, "indobert": 1.1496078127893874, "nusabert": 1.2222296944648028, "indo-simcse": 1.2449568873827581, "e5-small": 0.6087379613957057, "e5-base": 0.6709399306119375, "minilm": 0.9734068667105883, "mpnet": 0.9467711592727419, "distiluse": 1.078911757394607, "granite": 0.7695645896834009},
+        "person-143": {"indo-e5-small": 1.2344896060382309, "indobert": 1.1262745511508905, "nusabert": 1.0407194229662653, "indo-simcse": 1.2678916081679765, "e5-small": 0.6691623288282594, "e5-base": 0.7104938717429332, "minilm": 0.9448764985248475, "mpnet": 0.9688761606908887, "distiluse": 1.1210740586960375, "granite": 0.729807430750519},
+        "person-144": {"indo-e5-small": 1.2109991307828194, "indobert": 1.2061569347725145, "nusabert": 1.2163651275068743, "indo-simcse": 1.3688353256973085, "e5-small": 0.5857792329699976, "e5-base": 0.6082651842006943, "minilm": 0.9950646332055687, "mpnet": 1.0099029714952803, "distiluse": 1.0459042715072389, "granite": 0.7592130721690773},
+        "person-145": {"indo-e5-small": 1.2840651656353286, "indobert": 1.1797860581976571, "nusabert": 1.1839105632158047, "indo-simcse": 1.4104709758814844, "e5-small": 0.5967979375675607, "e5-base": 0.5762880099790664, "minilm": 1.0248901127967867, "mpnet": 0.9517117746192167, "distiluse": 0.9538974504434057, "granite": 0.6242925798187745},
+        "person-146": {"indo-e5-small": 1.1976060765616205, "indobert": 1.4762499961807998, "nusabert": 1.0996110559232486, "indo-simcse": 1.3547541132303773, "e5-small": 0.6155317392256829, "e5-base": 0.6196369034411401, "minilm": 0.5474903081042446, "mpnet": 1.0164436221243642, "distiluse": 0.7390718217349262, "granite": 0.7376263774665058},
+        "person-147": {"indo-e5-small": 1.1897220446396466, "indobert": 1.285739383725655, "nusabert": 1.2635834229550105, "indo-simcse": 1.262764555873752, "e5-small": 0.614298386705481, "e5-base": 0.6435184110494927, "minilm": 1.1336571539177147, "mpnet": 0.6643813929755669, "distiluse": 0.9144134753139493, "granite": 0.6483714127582384},
+        "person-148": {"indo-e5-small": 1.1777098372903496, "indobert": 1.2139327291733153, "nusabert": 1.2099931622069142, "indo-simcse": 1.1842871681899039, "e5-small": 0.6007514233707555, "e5-base": 0.6359493157093341, "minilm": 0.8186924821677742, "mpnet": 0.9716556441220977, "distiluse": 0.7138182655271584, "granite": 0.7049247913860244},
+        "person-149": {"indo-e5-small": 1.3081496604006788, "indobert": 1.3396297678567826, "nusabert": 1.2856438268870292, "indo-simcse": 1.2932057294342008, "e5-small": 0.634292632448645, "e5-base": 0.6583451101167347, "minilm": 0.8261786928278089, "mpnet": 1.1725261464380754, "distiluse": 0.9590575382354612, "granite": 0.6822477726546256},
+        "person-150": {"indo-e5-small": 1.247253788918572, "indobert": 1.1844782279134018, "nusabert": 0.9891252271608811, "indo-simcse": 1.276167073187449, "e5-small": 0.5232875916306324, "e5-base": 0.4718630118772562, "minilm": 1.061593696462854, "mpnet": 0.9667264848178054, "distiluse": 0.8544149084185523, "granite": 0.641281578547331}
+      },
+      "models": {
+        "indo-e5-small": "ac1d8e6328f8167079ea3b2ba078583f77a2e40a",
+        "indobert": "4f6903d922e5237c11f6ad88488baab2e96dd2e7",
+        "nusabert": "1155ed4ea961371b69fe61a7bb3e808deae3fcaa",
+        "indo-simcse": "8bfc4599e5a1d040a8f764980482c2207b3f932d",
+        "e5-small": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "e5-base": "d128750597153bb5987e10b1c3493a34e5a4502a",
+        "minilm": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+        "mpnet": "4328cf26390c98c5e3c738b4460a05b95f4911f5",
+        "distiluse": "bfe45d0732ca50787611c0fe107ba278c7f3f889",
+        "granite": "835ad14087e140460703cf0fae09f97d469d65c2"
+      },
+      "pairCount": 184
+    }
+    </script>
+    <script>
+    "use strict";
     const $ = (id) => document.getElementById(id);
+    const embeddedData = (id) => JSON.parse($(id).textContent);
+    const models = embeddedData("embedding-models");
+    const benchmarkPairs = embeddedData("benchmark-pairs");
+    const exampleDistances = embeddedData("embedding-results").distances;
+    const exampleCases = [
+      ...fixtures.map((f, index) => ({ ...f, id: `legacy-${index + 1}` })),
+      ...benchmarkPairs.map((f) => ({ ...f, type: "PERSON" })),
+    ];
+    const categoryLabels = {
+      typo: "Typos",
+      spelling: "Spelling variants",
+      reordered: "Reordered words",
+      omission: "Omitted words",
+      initial: "Initials",
+      "near-spelling": "Near-spellings",
+      "shared-first": "Shared first word",
+      "shared-last": "Shared final word",
+      "initial-collision": "Colliding initials",
+      unrelated: "Unrelated names",
+    };
+    const localRunner = location.origin === "http://127.0.0.1:8765";
+    const runEmbeddings = $("run-embeddings");
+    const embeddingStatus = $("embedding-status");
+    const embeddingValues = new Map();
+    let activeComparison = null;
+
+    function modelLink(model) {
+      const link = document.createElement("a");
+      link.className = "model-link";
+      link.href = `https://huggingface.co/${model.repo}`;
+      link.textContent = model.label;
+      return link;
+    }
+
+    function putDistance(element, distance, { showScore = false } = {}) {
+      element.removeAttribute("title");
+      if (!Number.isFinite(distance)) {
+        element.textContent = "—";
+        element.setAttribute("aria-label", "Unavailable");
+        return;
+      }
+
+      element.removeAttribute("aria-label");
+      const formattedDistance = distance.toFixed(3);
+      if (!showScore) {
+        element.textContent = formattedDistance;
+        return;
+      }
+
+      const score = 100 * (1 - distance / 2);
+      const raw = document.createElement("span");
+      raw.className = "case-type";
+      raw.textContent = `Distance ${formattedDistance}`;
+      element.textContent = `${score.toFixed(1)} / 100`;
+      element.append(raw);
+    }
+
+    for (const model of models) {
+      const header = document.createElement("th");
+      header.scope = "col";
+      header.className = "numeric embedding-column";
+      header.append(modelLink(model));
+      $("example-columns").append(header);
+
+      const item = document.createElement("div");
+      const name = document.createElement("dt");
+      const distance = document.createElement("dd");
+      name.append(modelLink(model));
+      item.append(name, distance);
+      $("embedding-values").append(item);
+      embeddingValues.set(model.id, distance);
+    }
+
+    function resetEmbeddings(match, example) {
+      activeComparison?.abort();
+      activeComparison = null;
+      runEmbeddings.disabled = match.score === null;
+      const distances = exampleDistances[example?.id];
+      for (const [id, element] of embeddingValues) {
+        putDistance(element, distances?.[id], { showScore: true });
+      }
+      if (distances) {
+        embeddingStatus.textContent = "Precomputed results for the selected example.";
+      } else if (example && match.score === null) {
+        embeddingStatus.textContent = "This example has an unavailable name.";
+      } else if (localRunner) {
+        embeddingStatus.textContent = match.score === null
+          ? "Enter two usable names to run the models."
+          : "The first run can take time while the models download.";
+      } else {
+        embeddingStatus.textContent = "Select an example for precomputed results. Use the local runner for custom names.";
+      }
+    }
+
+    runEmbeddings.hidden = !localRunner;
+    runEmbeddings.addEventListener("click", async () => {
+      if (!localRunner || activeComparison) return;
+      const { score, details } = matchNames({
+        verifiedName: $("verified").value,
+        bankName: $("bank").value,
+        holderType: $("holder").value,
+      });
+      if (score === null) return;
+
+      const controller = new AbortController();
+      activeComparison = controller;
+      runEmbeddings.disabled = true;
+      for (const element of embeddingValues.values()) putDistance(element, null);
+      let succeeded = 0;
+      for (const [index, model] of models.entries()) {
+        if (controller.signal.aborted) return;
+        embeddingStatus.textContent = `Running ${model.label} (${index + 1} of ${models.length})…`;
+        const element = embeddingValues.get(model.id);
+        try {
+          const response = await fetch("/api/embedding-distance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: model.id,
+              verifiedName: details.verified,
+              bankName: details.bank,
+            }),
+            signal: controller.signal,
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "The model could not run.");
+          if (!Number.isFinite(result.distance) || result.distance < 0 || result.distance > 2) {
+            throw new Error("The model returned an invalid distance.");
+          }
+          if (controller.signal.aborted) return;
+          putDistance(element, result.distance, { showScore: true });
+          succeeded++;
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          element.textContent = "Error";
+          element.setAttribute("aria-label", `${model.label}: ${error.message}`);
+          element.title = error.message;
+        }
+      }
+      embeddingStatus.textContent = `${succeeded} of ${models.length} models returned distances.`;
+      activeComparison = null;
+      runEmbeddings.disabled = false;
+    });
+
     const descriptions = {
       EXACT_MATCH: "The normalized names are identical.",
       SINGLE_WORD_NAME: "The personal name contains one word.",
@@ -1230,7 +1935,7 @@
       QUALIFIER_CONFLICT:
         "The PT qualifier sets differ and neither contains the other.",
     };
-    function display() {
+    function display(example) {
       let distance = euclideanDistance(
         $("verified").value,
         $("bank").value,
@@ -1283,13 +1988,19 @@
       $("detail-qualifiers").textContent = `Verified: ${
         d.verifiedQualifiers.join(", ") || "—"
       } · Bank: ${d.bankQualifiers.join(", ") || "—"}`;
+      resetEmbeddings(r, example);
     }
     $("version").textContent = "Rules v" + RULE_VERSION;
     for (const id of ["holder", "verified", "bank"]) {
-      $(id).addEventListener("input", display);
+      $(id).addEventListener("input", () => display());
     }
-    for (const f of fixtures) {
+
+    const summaryCases = [];
+    const exampleRows = new Map();
+    const exampleFragment = document.createDocumentFragment();
+    for (const f of exampleCases) {
       const row = document.createElement("tr");
+      row.dataset.caseId = f.id;
       const caseCell = document.createElement("td");
       const button = document.createElement("button");
       button.type = "button";
@@ -1299,11 +2010,14 @@
         $("holder").value = f.type;
         $("verified").value = f.v;
         $("bank").value = f.b;
-        display();
+        display(f);
+        $("verified").focus();
       });
       const type = document.createElement("span");
       type.className = "case-type";
-      type.textContent = f.type === "PERSON" ? "Person" : "Organization";
+      type.textContent = f.category
+        ? `${f.expectedMatch ? "Same person" : "Different people"} · ${categoryLabels[f.category]}`
+        : f.type === "PERSON" ? "Person" : "Organization";
       caseCell.append(button, type);
       row.append(caseCell);
       const rule = matchNames({
@@ -1336,8 +2050,104 @@
         }
         row.append(cell);
       }
-      $("examples").append(row);
+      const distances = exampleDistances[f.id];
+      for (const model of models) {
+        const cell = document.createElement("td");
+        cell.className = "numeric";
+        putDistance(cell, distances?.[model.id], { showScore: true });
+        row.append(cell);
+      }
+      if (typeof f.expectedMatch === "boolean") {
+        summaryCases.push({
+          expectedMatch: f.expectedMatch,
+          ruleScore: rule.score,
+          ruleDistance: distance?.distance,
+          distances,
+        });
+      }
+      exampleRows.set(f.id, row);
+      exampleFragment.append(row);
     }
+    $("examples").append(exampleFragment);
+
+    const caseFilter = $("case-filter");
+    for (const [category, label] of Object.entries(categoryLabels)) {
+      caseFilter.add(new Option(label, category));
+    }
+    function filterExamples() {
+      const filter = caseFilter.value;
+      let visible = 0;
+      for (const example of exampleCases) {
+        const show = filter === "all" || filter === (example.category || "legacy") ||
+          (filter === "same" && example.expectedMatch === true) ||
+          (filter === "different" && example.expectedMatch === false);
+        exampleRows.get(example.id).hidden = !show;
+        if (show) visible++;
+      }
+      $("case-count").textContent = `${visible} of ${exampleCases.length} cases`;
+    }
+    caseFilter.addEventListener("change", filterExamples);
+    filterExamples();
+
+    function median(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const upper = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[upper] : (sorted[upper - 1] + sorted[upper]) / 2;
+    }
+
+    function benchmarkStats(readValue, higherIsCloser = false) {
+      const same = [];
+      const different = [];
+      for (const example of summaryCases) {
+        const value = readValue(example);
+        if (!Number.isFinite(value)) return null;
+        (example.expectedMatch ? same : different).push(value);
+      }
+      if (!same.length || !different.length) return null;
+      let wins = 0;
+      for (const a of same) {
+        for (const b of different) {
+          if (a === b) wins += 0.5;
+          else if (higherIsCloser ? a > b : a < b) wins++;
+        }
+      }
+      return {
+        auc: wins / (same.length * different.length),
+        same: median(same),
+        different: median(different),
+      };
+    }
+
+    const modelSummary = models.map((model) => ({
+      label: model.label,
+      model,
+      stats: benchmarkStats((example) => example.distances?.[model.id]),
+    }));
+    const summary = [
+      { label: "Rule score", stats: benchmarkStats((example) => example.ruleScore, true), showMedians: false },
+      { label: "Rule Euclidean distance", stats: benchmarkStats((example) => example.ruleDistance) },
+      ...modelSummary,
+    ].sort((a, b) => (b.stats?.auc ?? -1) - (a.stats?.auc ?? -1));
+    for (const method of summary) {
+      const row = document.createElement("tr");
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.append(method.model ? modelLink(method.model) : method.label);
+      row.append(name);
+      const values = [
+        method.stats?.auc,
+        method.showMedians === false ? null : method.stats?.same,
+        method.showMedians === false ? null : method.stats?.different,
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.className = "numeric";
+        putDistance(cell, value);
+        row.append(cell);
+      }
+      $("benchmark-results").append(row);
+    }
+
     $("run").addEventListener("click", () => {
       let failures = [];
       const d = (v, b, t = "PERSON") => euclideanDistance(v, b, t);

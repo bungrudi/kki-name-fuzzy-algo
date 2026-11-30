@@ -1,0 +1,3 @@
+# Install CPU PyTorch first. See README.md for the installation command.
+sentence-transformers==5.2.3
+transformers==4.57.6
