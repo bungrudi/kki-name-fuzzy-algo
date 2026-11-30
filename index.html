@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Name Match Lab</title>
+    <style>
+    :root {
+      font-family: Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      color: #172a36;
+      background: #f3f6f5;
+      font-synthesis: none;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      max-width: 1160px;
+      margin: auto;
+      padding: 40px 24px 64px;
+    }
+    .eyebrow {
+      color: #147563;
+      font-size: .75rem;
+      letter-spacing: .13em;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(2rem,4vw,3rem);
+      letter-spacing: -.045em;
+      margin: 8px 0 10px;
+      line-height: 1.08;
+    }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0;
+      letter-spacing: -.02em;
+    }
+    p {
+      line-height: 1.55;
+    }
+    .intro {
+      color: #5a6f76;
+      max-width: 700px;
+      margin: 0 0 28px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: white;
+      border: 1px solid #dfe9e5;
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 8px 28px #143b2b08;
+    }
+    .cardhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .badge {
+      border-radius: 99px;
+      padding: 6px 10px;
+      font-size: .7rem;
+      font-weight: 750;
+      color: #147563;
+      background: #e7f5ef;
+      white-space: nowrap;
+    }
+    label {
+      display: block;
+      font-size: .82rem;
+      font-weight: 700;
+      margin: 19px 0 8px;
+    }
+    input,
+    select {
+      font: inherit;
+      width: 100%;
+      border: 1px solid #cbdad4;
+      border-radius: 10px;
+      background: #fff;
+      color: #162d35;
+      padding: 13px 14px;
+      outline: none;
+    }
+    input:focus,
+    select:focus,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #98d5bd;
+      outline-offset: 2px;
+      border-color: #24836e;
+    }
+    input::placeholder {
+      color: #91a4a5;
+    }
+    .hint {
+      font-size: .78rem;
+      color: #71858a;
+      margin: 7px 0 0;
+    }
+    .result {
+      min-height: 205px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .scoreline {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+    }
+    .score {
+      font-size: 4rem;
+      letter-spacing: -.07em;
+      line-height: 1;
+      font-weight: 750;
+      color: #147563;
+    }
+    .score.muted {
+      font-size: 2rem;
+      letter-spacing: -.04em;
+      color: #647c80;
+    }
+    .outof {
+      color: #819395;
+    }
+    .result-title {
+      font-size: 1rem;
+      font-weight: 750;
+      margin: 12px 0 4px;
+    }
+    .result-copy {
+      margin: 0;
+      color: #5b7177;
+      font-size: .88rem;
+    }
+    .codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .code {
+      background: #eff5f2;
+      color: #436259;
+      font-family: ui-monospace,monospace;
+      font-size: .7rem;
+      padding: 5px 7px;
+      border-radius: 5px;
+    }
+    details {
+      border-top: 1px solid #e8efec;
+      margin-top: 22px;
+      padding-top: 16px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: .85rem;
+      color: #315b52;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 9px;
+      margin: 17px 0 0;
+      font-size: .8rem;
+    }
+    dt {
+      color: #71858a;
+    }
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .fixtures {
+      margin-top: 20px;
+    }
+    .fixture-intro {
+      color: #657a80;
+      font-size: .85rem;
+      margin: 7px 0 20px;
+    }
+    .fixture-list {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+    }
+    .example {
+      background: #f7faf8;
+      border: 1px solid #e1ebe6;
+      text-align: left;
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      color: #274039;
+    }
+    .example:hover {
+      border-color: #83bca5;
+      background: #f0f8f4;
+    }
+    .example strong {
+      display: block;
+      font-size: .78rem;
+    }
+    .example span {
+      display: block;
+      color: #748a85;
+      font-size: .7rem;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .fixture-footer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    button.run {
+      border: 0;
+      border-radius: 9px;
+      background: #166e5b;
+      color: white;
+      padding: 11px 16px;
+      font: inherit;
+      font-size: .83rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    button.run:hover {
+      background: #105a4a;
+    }
+    #test-result {
+      font-size: .8rem;
+      color: #49665d;
+    }
+    .failures {
+      font-size: .78rem;
+      color: #a13d33;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .foot {
+      font-size: .75rem;
+      color: #79908c;
+      margin-top: 20px;
+    }
+    .foot strong {
+      color: #506d65;
+    }
+    @media (max-width:760px) {
+      main {
+        padding: 28px 16px 45px;
+      }
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .fixture-list {
+        grid-template-columns: repeat(2,1fr);
+      }
+      .card {
+        padding: 21px;
+      }
+    }
+    @media (max-width:430px) {
+      .fixture-list {
+        grid-template-columns: 1fr;
+      }
+      dl {
+        grid-template-columns: 1fr;
+        gap: 3px;
+      }
+      dd {
+        margin-bottom: 8px;
+      }
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .8rem;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #e6eeea;
+      white-space: nowrap;
+    }
+    th {
+      color: #71858a;
+      font-size: .72rem;
+    }
+    .numeric {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .case-button {
+      background: none;
+      border: 0;
+      color: #147563;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      padding: 0;
+      text-align: left;
+    }
+    .case-type {
+      display: block;
+      color: #71858a;
+      font-size: .7rem;
+      margin-top: 3px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+    }
+    .result-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .result-label {
+      font-size: .72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #78908a;
+    }
+    .distance-result {
+      border-left: 1px solid #e6eeea;
+      padding-left: 20px;
+    }
+    .distance-score {
+      font-size: 2.6rem;
+      font-weight: 750;
+      letter-spacing: -.05em;
+      color: #385d72;
+      margin: 12px 0;
+    }
+    .components {
+      grid-template-columns: 1fr auto;
+      margin-top: 14px;
+    }
+    .formula {
+      font-size: .7rem;
+      color: #80938e;
+      line-height: 1.5;
+    }
+    @media (min-width: 471px) and (max-width: 760px) {
+      table {
+        table-layout: fixed;
+        font-size: .72rem;
+      }
+      th,
+      td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 10px 4px;
+      }
+      th:nth-child(1) {
+        width: 21%;
+      }
+      th:nth-child(2),
+      th:nth-child(3) {
+        width: 22%;
+      }
+      th:nth-child(4) {
+        width: 14%;
+      }
+      th:nth-child(5) {
+        width: 21%;
+      }
+      .result-columns {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .result-columns > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+    }
+    @media (max-width: 470px) {
+      .result-columns {
+        grid-template-columns: 1fr;
+      }
+      .distance-result {
+        border-left: 0;
+        border-top: 1px solid #e6eeea;
+        padding: 18px 0 0;
+      }
+    }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">Name matching · Rule explorer</div>
+      <h1>Name Match Lab</h1>
+      <p
+        class="intro">Explore how verified names compare with bank account names. Use synthetic examples to understand the rules and their boundaries.</p>
+      <div class="layout">
+        <section class="card"
+          aria-labelledby="compare-heading"><div class="cardhead"><h2 id="compare-heading">Compare names</h2><span class="badge">Runs locally</span></div>
+<label for="holder">Account holder type</label><select id="holder"><option value="PERSON">Person</option><option value="ORGANIZATION">Organization</option></select>
+<label for="verified">Verified KYC / KYB name</label><input id="verified" autocomplete="off" spellcheck="false" placeholder="Enter verified name"><p class="hint">The name from your verified source.</p>
+<label for="bank">Bank account name</label><input id="bank" autocomplete="off" spellcheck="false" placeholder="Enter bank account name"><p class="hint">Omission and initial rules apply to the bank name only.</p></section>
+        <section class="card" aria-labelledby="result-heading">
+          <div
+            class="cardhead"><h2 id="result-heading">Match result</h2><span class="badge" id="version"></span></div>
+          <div class="result-columns">
+            <div>
+              <div class="result-label">Rule score</div>
+              <div class="result" aria-live="polite">
+                <div
+                  class="scoreline"><span class="score muted" id="score">—</span><span class="outof" id="outof"></span></div>
+                <div class="result-title"
+                  id="result-title">Enter two names to compare</div>
+                <p class="result-copy"
+                  id="result-copy">The score and the rules behind it will appear here.</p>
+                <div class="codes" id="codes"></div>
+              </div>
+            </div>
+            <div class="distance-result" aria-live="polite">
+              <div class="result-label">Euclidean score</div>
+              <div
+                class="distance-score"><span id="distance-score">—</span><span class="outof" id="distance-outof"></span></div>
+              <p
+                class="result-copy">Raw distance: <span id="distance">—</span></p>
+              <p
+                class="result-copy">Higher means closer. No pass threshold is applied.</p>
+              <dl class="components">
+                <dt>Unmatched</dt>
+                <dd id="distance-unmatched">—</dd>
+                <dt>Spelling</dt>
+                <dd id="distance-spelling">—</dd>
+                <dt>Order</dt>
+                <dd id="distance-order">—</dd>
+              </dl>
+              <p
+                class="formula">Distance = √(0.50 × unmatched² + 0.35 × spelling² + 0.15 × order²). Score = 100 × max(0, 1 − distance / √0.50). In a personal name with strong exact context, a repeated-letter change in a word of at least five letters counts as half an edit; a one-edit change in a three- or four-letter word counts as 0.75 of an edit.</p>
+            </div>
+          </div>
+          <details>
+            <summary>View comparison details</summary>
+            <dl>
+              <dt>Verified normalized</dt>
+              <dd id="detail-verified">—</dd>
+              <dt>Bank normalized</dt>
+              <dd id="detail-bank">—</dd>
+              <dt>Shared words</dt>
+              <dd id="detail-shared">—</dd>
+              <dt>Legal forms</dt>
+              <dd id="detail-forms">—</dd>
+              <dt>Organization cores</dt>
+              <dd id="detail-cores">—</dd>
+              <dt>Qualifiers</dt>
+              <dd id="detail-qualifiers">—</dd>
+            </dl>
+          </details>
+        </section>
+      </div>
+      <section class="card fixtures" aria-labelledby="examples-heading">
+        <div
+          class="cardhead"><div><h2 id="examples-heading">Try synthetic examples</h2><p class="fixture-intro">Select a case to load it, or check every example against its expected score and reason codes.</p></div><span class="badge">Synthetic only</span></div>
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">Synthetic comparison examples</caption>
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">Verified name</th>
+                <th scope="col">Bank name</th>
+                <th scope="col" class="numeric">Rule score</th>
+                <th scope="col" class="numeric">Euclidean score</th>
+              </tr>
+            </thead>
+            <tbody id="examples"></tbody>
+          </table>
+        </div>
+        <div
+          class="fixture-footer"><button class="run" id="run" type="button">Run examples</button><span id="test-result" role="status"></span></div>
+        <div class="failures" id="failures"></div>
+      </section>
+      <p
+        class="foot"><strong>Decision support only.</strong> Different holders can share the same name. Scores are rule outcomes, not an approval decision. Names stay in this page and are not stored or sent anywhere. Normalization uses Unicode NFC, Unicode 17 default simple case folding, and whitespace cleanup; punctuation, accents and word order are retained.</p>
+    </main>
+    <script>
+    "use strict";
+    const RULE_VERSION = "1.1.0";
+    const FORMS = new Set(["PT", "CV", "FIRMA", "KOPERASI", "YAYASAN", "PERUM"]);
+    function legalToken(token) {
+      const aliases = {
+        "PT.": "PT",
+        "P.T.": "PT",
+        "P.T": "PT",
+        "CV.": "CV",
+        "C.V.": "CV",
+        "C.V": "CV",
+        "TBK.": "TBK",
+        "(PERSERO)": "PERSERO",
+      };
+      return aliases[token] || token;
+    }
+    const MASK = /[*\u2022\u25cf\u25a0\u2588]/u;
+    // Unicode 17 default simple case-fold exceptions beyond per-code-point lowercase.
+    const SIMPLE_FOLD = new Map([
+      [0x00B5, 0x03BC],
+      [0x0130, 0x0130],
+      [0x017F, 0x0073],
+      [0x0345, 0x03B9],
+      [0x03C2, 0x03C3],
+      [0x03D0, 0x03B2],
+      [0x03D1, 0x03B8],
+      [0x03D5, 0x03C6],
+      [0x03D6, 0x03C0],
+      [0x03F0, 0x03BA],
+      [0x03F1, 0x03C1],
+      [0x03F5, 0x03B5],
+      [0x1C80, 0x0432],
+      [0x1C81, 0x0434],
+      [0x1C82, 0x043E],
+      [0x1C83, 0x0441],
+      [0x1C84, 0x0442],
+      [0x1C85, 0x0442],
+      [0x1C86, 0x044A],
+      [0x1C87, 0x0463],
+      [0x1C88, 0xA64B],
+      [0x1E9B, 0x1E61],
+      [0x1FBE, 0x03B9],
+      [0x1FD3, 0x0390],
+      [0x1FE3, 0x03B0],
+      [0xFB05, 0xFB06],
+    ]);
+    function foldCharacter(character) {
+      const code = character.codePointAt(0);
+      if (SIMPLE_FOLD.has(code)) return String.fromCodePoint(SIMPLE_FOLD.get(code));
+      if (code >= 0x13A0 && code <= 0x13F5) return character;
+      if (code >= 0x13F8 && code <= 0x13FD) return String.fromCodePoint(code - 8);
+      if (code >= 0xAB70 && code <= 0xABBF) {
+        return String.fromCodePoint(code - 0xAB70 + 0x13A0);
+      }
+      return character.toLowerCase();
+    }
+    function normalize(s) {
+      return [...String(s ?? "").normalize("NFC")].map(foldCharacter).join("")
+        .replace(/\s+/gu, " ").trim().normalize("NFC");
+    }
+    function words(s) {
+      return s ? s.split(" ") : [];
+    }
+    function uniqueShared(a, b) {
+      const bs = new Set(b);
+      return [...new Set(a.filter((x) => bs.has(x) && letters(x) >= 2))];
+    }
+    function sameMultiset(a, b) {
+      if (a.length !== b.length) return false;
+      const sortedA = [...a].sort(), sortedB = [...b].sort();
+      return sortedA.every((word, index) => word === sortedB[index]);
+    }
+    function letters(s) {
+      return [...s].filter((c) => /\p{L}/u.test(c)).length;
+    }
+    function oneEdit(a, b) {
+      const x = [...a], y = [...b];
+      if (Math.abs(x.length - y.length) > 1) return false;
+      if (x.length === y.length) {
+        let d = [];
+        for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) d.push(i);
+        return d.length === 1 ||
+          (d.length === 2 && d[1] === d[0] + 1 && x[d[0]] === y[d[1]] &&
+            x[d[1]] === y[d[0]]);
+      }
+      const [short, long] = x.length < y.length ? [x, y] : [y, x];
+      let i = 0, j = 0, skips = 0;
+      while (i < short.length && j < long.length) {
+        if (short[i] === long[j]) {
+          i++;
+          j++;
+        } else {
+          skips++;
+          j++;
+          if (skips > 1) return false;
+        }
+      }
+      return true;
+    }
+    function leadingForm(tokens) {
+      if (tokens[0] === "perseroan" && tokens[1] === "terbatas") return "PT";
+      const token = legalToken((tokens[0] || "").toUpperCase());
+      return FORMS.has(token) ? token : null;
+    }
+    function orgParts(tokens, allowQualifiers) {
+      let core = [...tokens], form = null, qualifiers = [];
+      form = leadingForm(core);
+      if (form) {
+        if (core[0] === "perseroan" && core[1] === "terbatas") core.splice(0, 2);
+        else core.shift();
+      }
+      if (allowQualifiers) {
+        while (
+          core.length &&
+          ["TBK", "PERSERO"].includes(
+            legalToken(core[core.length - 1].toUpperCase()),
+          )
+        ) qualifiers.unshift(legalToken(core.pop().toUpperCase()));
+      }
+      return { form, core, qualifiers };
+    }
+    function subset(a, b) {
+      return a.every((x) => b.includes(x));
+    }
+    function result(score, reasonCodes, details) {
+      return { score, reasonCodes, ruleVersion: RULE_VERSION, details };
+    }
+    function repeatedLetterOnly(a, b) {
+      if (!/^\p{L}+$/u.test(a) || !/^\p{L}+$/u.test(b)) return false;
+      const x = [...a], y = [...b];
+      const [shorter, longer] = x.length < y.length ? [x, y] : [y, x];
+      if (shorter.length < 3 || longer.length !== shorter.length + 1) return false;
+      let index = 0;
+      while (index < shorter.length && shorter[index] === longer[index]) index++;
+      if (
+        longer[index] !== longer[index - 1] && longer[index] !== longer[index + 1]
+      ) return false;
+      for (let i = index; i < shorter.length; i++) {
+        if (shorter[i] !== longer[i + 1]) return false;
+      }
+      return true;
+    }
+    function personalEditContext(a, b) {
+      if (a.length !== b.length) return null;
+      const different = a.map((word, index) => word === b[index] ? -1 : index)
+        .filter((index) => index !== -1);
+      if (different.length !== 1) return null;
+      const index = different[0];
+      const anchors = [
+        ...new Set(a.filter((word, i) => i !== index && word === b[i])),
+      ];
+      const strong = anchors.some((word) => letters(word) >= 5) ||
+        anchors.filter((word) => letters(word) >= 3).length >= 2;
+      if (!strong) return null;
+      return {
+        index,
+        shortest: Math.min(letters(a[index]), letters(b[index])),
+        repeated: repeatedLetterOnly(a[index], b[index]),
+      };
+    }
+    function matchNames({ verifiedName, bankName, holderType }) {
+      const v = normalize(verifiedName),
+        b = normalize(bankName),
+        vt = words(v),
+        bt = words(b),
+        shared = uniqueShared(vt, bt);
+      let details = {
+        verified: v,
+        bank: b,
+        shared,
+        verifiedForm: null,
+        bankForm: null,
+        verifiedCore: [],
+        bankCore: [],
+        verifiedQualifiers: [],
+        bankQualifiers: [],
+      };
+      if (!v || !b) return result(null, ["MISSING_NAME"], details);
+      if (MASK.test(String(verifiedName)) || MASK.test(String(bankName))) {
+        return result(null, ["MASKED_NAME"], details);
+      }
+      if (!/[\p{L}\p{N}]/u.test(v) || !/[\p{L}\p{N}]/u.test(b)) {
+        return result(null, ["UNUSABLE_NAME"], details);
+      }
+      if (holderType === "ORGANIZATION") {
+        const vf = leadingForm(vt),
+          bf = leadingForm(bt),
+          allow = (vf === "PT" && (!bf || bf === "PT")) ||
+            (bf === "PT" && (!vf || vf === "PT"));
+        const a = orgParts(vt, allow), c = orgParts(bt, allow);
+        const coreShared = uniqueShared(a.core, c.core);
+        Object.assign(details, {
+          shared: coreShared,
+          verifiedForm: a.form,
+          bankForm: c.form,
+          verifiedCore: a.core,
+          bankCore: c.core,
+          verifiedQualifiers: a.qualifiers,
+          bankQualifiers: c.qualifiers,
+        });
+        if (
+          !a.core.length || !c.core.length || !a.core.some((t) =>
+            /[\p{L}\p{N}]/u.test(t)
+          ) || !c.core.some((t) => /[\p{L}\p{N}]/u.test(t))
+        ) return result(null, ["UNUSABLE_NAME"], details);
+        if (a.form && c.form && a.form !== c.form) {
+          return result(0, ["LEGAL_FORM_CONFLICT"], details);
+        }
+        if (a.core.join(" ") === c.core.join(" ")) {
+          const aq = [...new Set(a.qualifiers)], cq = [...new Set(c.qualifiers)];
+          if (!subset(aq, cq) && !subset(cq, aq)) {
+            return result(30, ["QUALIFIER_CONFLICT"], details);
+          }
+          const codes = ["ORGANIZATION_CORE_EXACT"];
+          if (Boolean(a.form) !== Boolean(c.form)) codes.push("LEGAL_FORM_OMITTED");
+          if (!subset(aq, cq) || !subset(cq, aq)) codes.push("QUALIFIER_OMITTED");
+          return result(100, codes, details);
+        }
+        if (
+          a.form === c.form && sameMultiset(a.qualifiers, c.qualifiers) &&
+          a.core.length === c.core.length
+        ) {
+          const diff = [];
+          for (let i = 0; i < a.core.length; i++) {
+            if (a.core[i] !== c.core[i]) diff.push(i);
+          }
+          if (diff.length === 1) {
+            const i = diff[0];
+            if (
+              letters(a.core[i]) >= 5 && letters(c.core[i]) >= 5 &&
+              oneEdit(a.core[i], c.core[i]) && a.core.some((t, j) =>
+                j !== i && t === c.core[j] && letters(t) >= 2
+              )
+            ) return result(75, ["ONE_EDIT"], details);
+          }
+        }
+        return coreShared.length
+          ? result(30, ["WORD_OVERLAP"], details)
+          : result(0, ["NO_MATCH"], details);
+      }
+      if (v === b) {
+        const codes = ["EXACT_MATCH"];
+        if (vt.length === 1) codes.push("SINGLE_WORD_NAME");
+        return result(100, codes, details);
+      }
+      if (sameMultiset(vt, bt)) return result(85, ["REORDERED_WORDS"], details);
+      const context = personalEditContext(vt, bt);
+      if (context && context.repeated && context.shortest >= 5) {
+        return result(97, ["REPEATED_LETTER_WITH_ANCHOR"], details);
+      }
+      if (
+        context && context.shortest >= 3 && context.shortest <= 4 &&
+        osaDistance(vt[context.index], bt[context.index]) === 1
+      ) {
+        return result(70, ["SHORT_WORD_ONE_EDIT"], details);
+      }
+      if (vt.length === bt.length) {
+        const diff = [];
+        for (let i = 0; i < vt.length; i++) if (vt[i] !== bt[i]) diff.push(i);
+        if (diff.length === 1) {
+          let i = diff[0];
+          if (
+            letters(vt[i]) >= 5 && letters(bt[i]) >= 5 && oneEdit(vt[i], bt[i]) &&
+            vt.some((t, j) => j !== i && t === bt[j] && letters(t) >= 2)
+          ) return result(75, ["ONE_EDIT"], details);
+        }
+      }
+      // Exactly one token may be omitted or replaced by its initial, with two distinct full-word anchors.
+      if (vt.length === bt.length + 1) {
+        for (let i = 0; i < vt.length; i++) {
+          const rest = vt.filter((_, j) => j !== i);
+          if (
+            rest.every((t, j) => t === bt[j]) &&
+            new Set(rest.filter((t) => letters(t) >= 2)).size >= 2
+          ) return result(60, ["BANK_TOKEN_OMITTED"], details);
+        }
+      }
+      if (vt.length === bt.length) {
+        let diff = [];
+        for (let i = 0; i < vt.length; i++) if (vt[i] !== bt[i]) diff.push(i);
+        if (diff.length === 1) {
+          let i = diff[0];
+          if (
+            /^(?:\p{L}|\p{L}\.)$/u.test(bt[i]) &&
+            bt[i].replace(/\.$/, "") === [...vt[i]][0] &&
+            new Set(vt.filter((t, j) => j !== i && t === bt[j] && letters(t) >= 2))
+                .size >= 2
+          ) return result(60, ["BANK_INITIAL"], details);
+        }
+      }
+      return shared.length
+        ? result(30, ["WORD_OVERLAP"], details)
+        : result(0, ["NO_MATCH"], details);
+    }
+
+    // Distances above two are irrelevant to alignment; cap at three.
+    // Keep only the two previous rows and the five cells in the band.
+    function osaDistance(a, b) {
+      const x = [...a], y = [...b];
+      if (Math.abs(x.length - y.length) > 2) return 3;
+      let previousPrevious = new Map();
+      let previous = new Map([[0, 0], [1, 1], [2, 2]]);
+      for (let i = 1; i <= x.length; i++) {
+        const current = new Map();
+        if (i <= 2) current.set(0, i);
+        for (let j = Math.max(1, i - 2); j <= Math.min(y.length, i + 2); j++) {
+          let value = Math.min(
+            (previous.get(j) ?? 3) + 1,
+            (current.get(j - 1) ?? 3) + 1,
+            (previous.get(j - 1) ?? 3) + (x[i - 1] === y[j - 1] ? 0 : 1),
+          );
+          if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) {
+            value = Math.min(value, (previousPrevious.get(j - 2) ?? 3) + 1);
+          }
+          current.set(j, Math.min(value, 3));
+        }
+        previousPrevious = previous;
+        previous = current;
+      }
+      return previous.get(y.length) ?? 3;
+    }
+    function euclideanScore(result) {
+      return result === null
+        ? null
+        : 100 * Math.max(0, 1 - result.distance / Math.sqrt(0.50));
+    }
+    function euclideanDistance(verifiedName, bankName, holderType) {
+      if (matchNames({ verifiedName, bankName, holderType }).score === null) {
+        return null;
+      }
+      let a = words(normalize(verifiedName)), b = words(normalize(bankName));
+      if (JSON.stringify(a) > JSON.stringify(b)) [a, b] = [b, a];
+      const context = holderType === "PERSON" ? personalEditContext(a, b) : null;
+      const usedA = new Set(), usedB = new Set(), pairs = [];
+      function align(i, j, edit) {
+        usedA.add(i);
+        usedB.add(j);
+        pairs.push({
+          i,
+          j,
+          edit,
+          normalized: edit / Math.max([...a[i]].length, [...b[j]].length),
+        });
+      }
+      // Preserve known positional anchors before matching repeated tokens greedily.
+      if (context) {
+        for (let i = 0; i < a.length; i++) {
+          if (i !== context.index) align(i, i, 0);
+        }
+      }
+      for (let i = 0; i < a.length; i++) {
+        if (usedA.has(i)) continue;
+        for (let j = 0; j < b.length; j++) {
+          if (!usedB.has(j) && a[i] === b[j]) {
+            align(i, j, 0);
+            break;
+          }
+        }
+      }
+      const candidates = [];
+      for (let i = 0; i < a.length; i++) {
+        if (!usedA.has(i)) {
+          for (let j = 0; j < b.length; j++) {
+            if (!usedB.has(j)) {
+              if (letters(a[i]) < 3 || letters(b[j]) < 3) continue;
+              if (Math.abs([...a[i]].length - [...b[j]].length) > 2) continue;
+              const edit = osaDistance(a[i], b[j]),
+                normalized = edit / Math.max([...a[i]].length, [...b[j]].length);
+              if (edit <= 2 && normalized <= 0.4) {
+                candidates.push({ i, j, edit, normalized });
+              }
+            }
+          }
+        }
+      }
+      candidates.sort((x, y) =>
+        x.normalized - y.normalized || x.i - y.i || x.j - y.j
+      );
+      for (const c of candidates) {
+        if (!usedA.has(c.i) && !usedB.has(c.j)) {
+          const supportedRepeat = context && context.repeated &&
+            context.shortest >= 5 &&
+            c.i === context.index && c.j === context.index;
+          const supportedShortEdit = context && context.shortest >= 3 &&
+            context.shortest <= 4 && c.edit === 1 &&
+            c.i === context.index && c.j === context.index;
+          align(
+            c.i,
+            c.j,
+            supportedRepeat ? 0.5 : supportedShortEdit ? 0.75 : c.edit,
+          );
+        }
+      }
+      pairs.sort((x, y) => x.i - y.i);
+      const unmatched = (a.length + b.length - 2 * pairs.length) /
+        (a.length + b.length);
+      const spelling = pairs.length
+        ? pairs.reduce((sum, p) => sum + p.normalized, 0) / pairs.length
+        : 0;
+      let inversions = 0;
+      for (let i = 0; i < pairs.length; i++) {
+        for (let j = i + 1; j < pairs.length; j++) {
+          if (pairs[i].j > pairs[j].j) inversions++;
+        }
+      }
+      const possible = pairs.length * (pairs.length - 1) / 2,
+        order = possible ? inversions / possible : 0;
+      return {
+        distance: Math.sqrt(
+          0.50 * unmatched ** 2 + 0.35 * spelling ** 2 + 0.15 * order ** 2,
+        ),
+        unmatched,
+        spelling,
+        order,
+      };
+    }
+
+    const fixtures = [
+      {
+        label: "Exact person",
+        type: "PERSON",
+        v: "BUDI SANTOSO",
+        b: "budi santoso",
+        score: 100,
+        codes: ["EXACT_MATCH"],
+      },
+      {
+        label: "Mononym",
+        type: "PERSON",
+        v: "BUDI",
+        b: "BUDI",
+        score: 100,
+        codes: ["EXACT_MATCH", "SINGLE_WORD_NAME"],
+      },
+      {
+        label: "Different order",
+        type: "PERSON",
+        v: "BUDI SANTOSO",
+        b: "SANTOSO BUDI",
+        score: 85,
+        codes: ["REORDERED_WORDS"],
+      },
+      {
+        label: "One-character typo",
+        type: "PERSON",
+        v: "BUDI SANTOSO",
+        b: "BUDI SANTOSA",
+        score: 75,
+        codes: ["ONE_EDIT"],
+      },
+      {
+        label: "Bank omits one word",
+        type: "PERSON",
+        v: "BUDI RAHMAN SANTOSO",
+        b: "BUDI RAHMAN",
+        score: 60,
+        codes: ["BANK_TOKEN_OMITTED"],
+      },
+      {
+        label: "Bank uses an initial",
+        type: "PERSON",
+        v: "BUDI RAHMAN SANTOSO",
+        b: "BUDI RAHMAN S",
+        score: 60,
+        codes: ["BANK_INITIAL"],
+      },
+      {
+        label: "Shared word",
+        type: "PERSON",
+        v: "BUDI SANTOSO",
+        b: "BUDI OTHER",
+        score: 30,
+        codes: ["WORD_OVERLAP"],
+      },
+      {
+        label: "Different names",
+        type: "PERSON",
+        v: "BUDI",
+        b: "AGUS",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Masked name",
+        type: "PERSON",
+        v: "BUDI SANTOSO",
+        b: "B*** SANTOSO",
+        score: null,
+        codes: ["MASKED_NAME"],
+      },
+      {
+        label: "Company form omitted",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA",
+        b: "MAJU JAYA",
+        score: 100,
+        codes: ["ORGANIZATION_CORE_EXACT", "LEGAL_FORM_OMITTED"],
+      },
+      {
+        label: "Qualifier omitted",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA TBK",
+        b: "PT MAJU JAYA",
+        score: 100,
+        codes: ["ORGANIZATION_CORE_EXACT", "QUALIFIER_OMITTED"],
+      },
+      {
+        label: "Conflicting forms",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA",
+        b: "CV MAJU JAYA",
+        score: 0,
+        codes: ["LEGAL_FORM_CONFLICT"],
+      },
+      {
+        label: "Different qualifiers",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA TBK",
+        b: "PT MAJU JAYA PERSERO",
+        score: 30,
+        codes: ["QUALIFIER_CONFLICT"],
+      },
+      {
+        label: "Branch retained",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA CABANG BANDUNG",
+        b: "PT MAJU JAYA",
+        score: 30,
+        codes: ["WORD_OVERLAP"],
+      },
+      {
+        label: "Duplicate anchors",
+        type: "PERSON",
+        v: "BUDI BUDI SANTOSO",
+        b: "BUDI BUDI",
+        score: 30,
+        codes: ["WORD_OVERLAP"],
+      },
+      {
+        label: "Short typo",
+        type: "PERSON",
+        v: "BUDI ANDI",
+        b: "BUDI ANDE",
+        score: 30,
+        codes: ["WORD_OVERLAP"],
+      },
+      {
+        label: "NFC equivalence",
+        type: "PERSON",
+        v: "CAFÉ",
+        b: "CAFE\u0301",
+        score: 100,
+        codes: ["EXACT_MATCH", "SINGLE_WORD_NAME"],
+      },
+      {
+        label: "Repeated letter with anchor",
+        type: "PERSON",
+        v: "dzakki azani",
+        b: "dzaki azani",
+        score: 97,
+        codes: ["REPEATED_LETTER_WITH_ANCHOR"],
+      },
+      {
+        label: "Repeated letter reversed",
+        type: "PERSON",
+        v: "dzaki azani",
+        b: "dzakki azani",
+        score: 97,
+        codes: ["REPEATED_LETTER_WITH_ANCHOR"],
+      },
+      {
+        label: "Replacement with anchor",
+        type: "PERSON",
+        v: "dzakki azani",
+        b: "dzakri azani",
+        score: 75,
+        codes: ["ONE_EDIT"],
+      },
+      {
+        label: "Unanchored repeat",
+        type: "PERSON",
+        v: "dzakki",
+        b: "dzaki",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Short word with context",
+        type: "PERSON",
+        v: "ari nugraha",
+        b: "arif nugraha",
+        score: 70,
+        codes: ["SHORT_WORD_ONE_EDIT"],
+      },
+      {
+        label: "Weak short anchor",
+        type: "PERSON",
+        v: "ari nur",
+        b: "arif nur",
+        score: 30,
+        codes: ["WORD_OVERLAP"],
+      },
+      {
+        label: "Single-letter anchor",
+        type: "PERSON",
+        v: "ari a",
+        b: "arif a",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Short repeat full cost",
+        type: "PERSON",
+        v: "arrii nugraha",
+        b: "arii nugraha",
+        score: 70,
+        codes: ["SHORT_WORD_ONE_EDIT"],
+      },
+      {
+        label: "Two distinct anchors",
+        type: "PERSON",
+        v: "ari nur putra",
+        b: "arif nur putra",
+        score: 70,
+        codes: ["SHORT_WORD_ONE_EDIT"],
+      },
+      {
+        label: "Long s case fold",
+        type: "PERSON",
+        v: "ſari",
+        b: "sari",
+        score: 100,
+        codes: ["EXACT_MATCH", "SINGLE_WORD_NAME"],
+      },
+      {
+        label: "Sharp s stays distinct",
+        type: "PERSON",
+        v: "straße",
+        b: "strasse",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Long form alias",
+        type: "ORGANIZATION",
+        v: "Perseroan Terbatas Citra Bumi",
+        b: "P.T. Citra Bumi",
+        score: 100,
+        codes: ["ORGANIZATION_CORE_EXACT"],
+      },
+      {
+        label: "Form aliases",
+        type: "ORGANIZATION",
+        v: "P.T. MAJU JAYA TBK.",
+        b: "PT MAJU JAYA TBK",
+        score: 100,
+        codes: ["ORGANIZATION_CORE_EXACT"],
+      },
+      {
+        label: "Persero alias",
+        type: "ORGANIZATION",
+        v: "PT MAJU JAYA (PERSERO)",
+        b: "PT MAJU JAYA PERSERO",
+        score: 100,
+        codes: ["ORGANIZATION_CORE_EXACT"],
+      },
+      {
+        label: "Unrelated companies",
+        type: "ORGANIZATION",
+        v: "PT MAJU",
+        b: "PT SEJAHTERA",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Organization typo",
+        type: "ORGANIZATION",
+        v: "PT MAJU SANTOSO",
+        b: "PT MAJU SANTOSA",
+        score: 75,
+        codes: ["ONE_EDIT"],
+      },
+      {
+        label: "Single letter overlap",
+        type: "PERSON",
+        v: "A BUDI",
+        b: "A SANTO",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+      {
+        label: "Accent retained",
+        type: "PERSON",
+        v: "CAFE",
+        b: "CAFÉ",
+        score: 0,
+        codes: ["NO_MATCH"],
+      },
+    ];
+    const $ = (id) => document.getElementById(id);
+    const descriptions = {
+      EXACT_MATCH: "The normalized names are identical.",
+      SINGLE_WORD_NAME: "The personal name contains one word.",
+      REORDERED_WORDS: "The same words appear in a different order.",
+      ONE_EDIT:
+        "One word differs by a single edit and another word matches exactly.",
+      REPEATED_LETTER_WITH_ANCHOR:
+        "A repeated letter differs in one word, supported by strong exact name context.",
+      SHORT_WORD_ONE_EDIT:
+        "A short word differs by one edit, supported by strong exact name context.",
+      BANK_TOKEN_OMITTED:
+        "The bank name omits one word, with two distinct exact anchors.",
+      BANK_INITIAL:
+        "The bank name uses one initial, with two distinct exact anchors.",
+      WORD_OVERLAP: "At least one whole word matches; no higher rule applied.",
+      NO_MATCH: "No matching whole words or higher rule found.",
+      MISSING_NAME: "Enter both names to compare.",
+      MASKED_NAME: "A name appears masked and cannot be scored.",
+      UNUSABLE_NAME: "A name has no usable name content.",
+      ORGANIZATION_CORE_EXACT: "The organization cores match exactly.",
+      LEGAL_FORM_OMITTED: "A recognized legal form is present on only one side.",
+      QUALIFIER_OMITTED: "A recognized PT qualifier is present on only one side.",
+      LEGAL_FORM_CONFLICT: "The explicitly stated legal forms conflict.",
+      QUALIFIER_CONFLICT:
+        "The PT qualifier sets differ and neither contains the other.",
+    };
+    function display() {
+      let distance = euclideanDistance(
+        $("verified").value,
+        $("bank").value,
+        $("holder").value,
+      );
+      $("distance").textContent = distance ? distance.distance.toFixed(3) : "—";
+      const score = euclideanScore(distance);
+      $("distance-score").textContent = score === null ? "—" : score.toFixed(1);
+      $("distance-outof").textContent = score === null ? "" : " / 100";
+      for (const component of ["unmatched", "spelling", "order"]) {
+        $(
+          "distance-" + component,
+        ).textContent = distance ? distance[component].toFixed(3) : "—";
+      }
+      let r = matchNames({
+          verifiedName: $("verified").value,
+          bankName: $("bank").value,
+          holderType: $("holder").value,
+        }),
+        s = $("score");
+      s.textContent = r.score === null ? "—" : r.score;
+      s.className = "score" + (r.score === null ? " muted" : "");
+      $("outof").textContent = r.score === null ? "" : "/ 100";
+      $("result-title").textContent = r.score === null
+        ? "Insufficient input"
+        : (r.score === 100
+          ? "Exact rule match"
+          : r.score === 0
+          ? "No match"
+          : "Partial match");
+      $("result-copy").textContent = r.reasonCodes.map((c) => descriptions[c]).join(
+        " ",
+      );
+      $("codes").replaceChildren(...r.reasonCodes.map((c) => {
+        let e = document.createElement("span");
+        e.className = "code";
+        e.textContent = c;
+        return e;
+      }));
+      let d = r.details;
+      $("detail-verified").textContent = d.verified || "—";
+      $("detail-bank").textContent = d.bank || "—";
+      $("detail-shared").textContent = d.shared.join(", ") || "—";
+      $("detail-forms").textContent = `Verified: ${d.verifiedForm || "—"} · Bank: ${
+        d.bankForm || "—"
+      }`;
+      $("detail-cores").textContent = `Verified: ${
+        d.verifiedCore.join(" ") || "—"
+      } · Bank: ${d.bankCore.join(" ") || "—"}`;
+      $("detail-qualifiers").textContent = `Verified: ${
+        d.verifiedQualifiers.join(", ") || "—"
+      } · Bank: ${d.bankQualifiers.join(", ") || "—"}`;
+    }
+    $("version").textContent = "Rules v" + RULE_VERSION;
+    for (const id of ["holder", "verified", "bank"]) {
+      $(id).addEventListener("input", display);
+    }
+    for (const f of fixtures) {
+      const row = document.createElement("tr");
+      const caseCell = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "case-button";
+      button.textContent = f.label;
+      button.addEventListener("click", () => {
+        $("holder").value = f.type;
+        $("verified").value = f.v;
+        $("bank").value = f.b;
+        display();
+      });
+      const type = document.createElement("span");
+      type.className = "case-type";
+      type.textContent = f.type === "PERSON" ? "Person" : "Organization";
+      caseCell.append(button, type);
+      row.append(caseCell);
+      const rule = matchNames({
+        verifiedName: f.v,
+        bankName: f.b,
+        holderType: f.type,
+      });
+      const distance = euclideanDistance(f.v, f.b, f.type);
+      for (
+        const value of [
+          f.v,
+          f.b,
+          rule.score,
+          euclideanScore(distance)?.toFixed(1) ?? null,
+        ]
+      ) {
+        const cell = document.createElement("td");
+        if (row.children.length >= 3) cell.className = "numeric";
+        if (value === null) {
+          cell.textContent = "—";
+          cell.setAttribute("aria-label", "Unavailable");
+        } else {
+          cell.textContent = String(value);
+          if (row.children.length === 4) {
+            const raw = document.createElement("span");
+            raw.className = "case-type";
+            raw.textContent = `Distance ${distance.distance.toFixed(3)}`;
+            cell.append(raw);
+          }
+        }
+        row.append(cell);
+      }
+      $("examples").append(row);
+    }
+    $("run").addEventListener("click", () => {
+      let failures = [];
+      const d = (v, b, t = "PERSON") => euclideanDistance(v, b, t);
+      const cases = [
+        [
+          "short strong-context score",
+          () =>
+            euclideanScore(d("Ari Nugraha", "Arif Nugraha")).toFixed(1) === "92.2",
+        ],
+        [
+          "short weak-context score",
+          () => euclideanScore(d("Ari Nur", "Arif Nur")).toFixed(1) === "89.5",
+        ],
+        ["repeated anchor positioning", () => {
+          const r = d("Dzakki Dzakki Azani", "Dzaki Dzakki Azani");
+          return r.order === 0 && euclideanScore(r).toFixed(1) === "97.7" &&
+            matchNames({
+                verifiedName: "Dzakki Dzakki Azani",
+                bankName: "Dzaki Dzakki Azani",
+                holderType: "PERSON",
+              }).score === 97;
+        }],
+        ["repeated anchor positioning reversed", () => {
+          const r = d("Dzaki Dzakki Azani", "Dzakki Dzakki Azani");
+          return r.order === 0 && euclideanScore(r).toFixed(1) === "97.7" &&
+            matchNames({
+                verifiedName: "Dzaki Dzakki Azani",
+                bankName: "Dzakki Dzakki Azani",
+                holderType: "PERSON",
+              }).score === 97;
+        }],
+        [
+          "contextual repeat score",
+          () =>
+            euclideanScore(d("dzakki azani", "dzaki azani")).toFixed(1) === "96.5",
+        ],
+        [
+          "contextual repeat reverse",
+          () =>
+            euclideanScore(d("dzaki azani", "dzakki azani")).toFixed(1) === "96.5",
+        ],
+        [
+          "short repeat contextual distance",
+          () =>
+            Math.abs(d("arrii nugraha", "arii nugraha").spelling - 0.075) < 1e-12,
+        ],
+        [
+          "score exact 100",
+          () => euclideanScore(d("BUDI SANTOSO", "BUDI SANTOSO")) === 100,
+        ],
+        ["score unrelated 0", () => euclideanScore(d("BUDI", "AGUS")) === 0],
+        ["score unavailable", () => euclideanScore(d("BUDI", "B***")) === null],
+        [
+          "score typo 94.0",
+          () =>
+            euclideanScore(d("BUDI SANTOSO", "BUDI SNTOSO")).toFixed(1) === "94.0",
+        ],
+        ["distance exact", () => d("BUDI SANTOSO", "BUDI SANTOSO").distance === 0],
+        [
+          "distance reordered",
+          () => d("BUDI SANTOSO", "SANTOSO BUDI").distance > 0,
+        ],
+        [
+          "distance typo vs unrelated",
+          () =>
+            d("BUDI SANTOSO", "BUDI SANTOSA").distance <
+              d("BUDI SANTOSO", "BUDI WIRAWAN").distance,
+        ],
+        [
+          "distance duplicates",
+          () => d("BUDI BUDI SANTOSO", "BUDI SANTOSO BUDI").order > 0,
+        ],
+        [
+          "distance legal form",
+          () =>
+            d("PT MAJU JAYA", "CV MAJU JAYA", "ORGANIZATION").distance > 0 &&
+            matchNames({
+                verifiedName: "PT MAJU JAYA",
+                bankName: "CV MAJU JAYA",
+                holderType: "ORGANIZATION",
+              }).score === 0,
+        ],
+        ["distance masked", () => d("BUDI", "B***") === null],
+        ["distance symmetry", () =>
+          d("BUDI RAHMAN", "BUDI RAHMON").distance ===
+            d("BUDI RAHMON", "BUDI RAHMAN").distance],
+      ];
+      for (const [label, check] of cases) if (!check()) failures.push(label);
+      const total = fixtures.length + cases.length;
+      for (const f of fixtures) {
+        let r = matchNames({
+          verifiedName: f.v,
+          bankName: f.b,
+          holderType: f.type,
+        });
+        if (
+          r.score !== f.score ||
+          JSON.stringify(r.reasonCodes) !== JSON.stringify(f.codes)
+        ) {
+          failures.push(
+            `${f.label}: expected ${f.score} [${
+              f.codes.join(", ")
+            }], got ${r.score} [${r.reasonCodes.join(", ")}]`,
+          );
+        }
+      }
+      $("test-result").textContent = failures.length
+        ? `${total - failures.length} of ${total} checks passed.`
+        : `All ${total} checks passed.`;
+      $("failures").textContent = failures.join("\n");
+    });
+    display();
+    </script>
+  </body>
+</html>
